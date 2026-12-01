@@ -6929,6 +6929,89 @@ async function downloadHotelNightsScreenshot(button){
     if(button){button.disabled=false;button.textContent=originalText;}
   }
 }
+function openHotelNightsImport(hotelId){
+  const week=getActiveWeek();
+  const hotel=week&&week.hotels.find(item=>item.id===hotelId);
+  if(!hotel)return;
+  const backdrop=document.createElement('div');
+  backdrop.className='hotel-nights-dialog-backdrop';
+  backdrop.innerHTML=`<div class="hotel-nights-dialog nights-import-dialog" role="dialog" aria-modal="true" aria-label="Импорт на нощувки">
+    <div class="hotel-nights-dialog-head"><div><strong>Импорт на таблица</strong><span>Хотел: ${escapeHtml(hotel.name||'')}</span></div><button type="button" class="icon-btn" data-import-close aria-label="Затвори">×</button></div>
+    <div class="nights-import-fields"><label>Excel файл <input type="file" accept=".xls,.xlsx" data-import-file></label><label>Дата на справката <input type="date" data-import-date value="${todayISO()}"></label></div>
+    <div data-import-report></div><div class="nights-import-table" data-import-preview></div>
+    <p class="nights-import-message" data-import-message role="status"></p>
+    <label class="nights-import-check"><input type="checkbox" data-import-hotel-confirm> Потвърждавам, че файлът е за избрания хотел</label>
+    <label class="nights-import-check"><input type="checkbox" data-import-visible checked> Покажи импортираните месеци за този хотел</label>
+    <label class="nights-import-check" data-import-conflict-label hidden><input type="checkbox" data-import-conflict> Съгласен съм да заменя съществуващите стойности за посочената дата.</label>
+    <div class="hotel-targets-actions"><button type="button" data-import-close>Отказ</button><button type="button" class="primary" data-import-apply disabled>Импортирай</button></div>
+  </div>`;
+  document.body.appendChild(backdrop);
+  const q=selector=>backdrop.querySelector(selector);
+  const fileInput=q('[data-import-file]'), dateInput=q('[data-import-date]'), message=q('[data-import-message]');
+  const apply=q('[data-import-apply]'), conflict=q('[data-import-conflict]');
+  let items=null, fileGeneration=0;
+  function close(){ document.removeEventListener('keydown',onKey); backdrop.remove(); }
+  function onKey(event){ if(event.key==='Escape'){ event.preventDefault(); close(); } }
+  document.addEventListener('keydown',onKey);
+  backdrop.addEventListener('click',event=>{if(event.target===backdrop||event.target.closest('[data-import-close]'))close();});
+  function conflicts(){
+    if(!items||!hotelNightsValidDate(dateInput.value))return [];
+    return items.filter(item=>hotelDailyRecordHasValues(hotel,hotelNightsRecordKeyForDate(item.year,item.month,dateInput.value)));
+  }
+  function refresh(){
+    const matches=conflicts();
+    q('[data-import-conflict-label]').hidden=matches.length===0;
+    if(matches.length===0)conflict.checked=false;
+    apply.disabled=!items||!hotelNightsValidDate(dateInput.value)||!q('[data-import-hotel-confirm]').checked||(matches.length>0&&!conflict.checked);
+    message.textContent=matches.length?`Вече има запис за тази дата в ${matches.length} месец(а).`:'';
+  }
+  dateInput.addEventListener('change',()=>{conflict.checked=false;refresh();});
+  conflict.addEventListener('change',refresh);
+  q('[data-import-hotel-confirm]').addEventListener('change',refresh);
+  fileInput.addEventListener('change',async()=>{
+    const generation=++fileGeneration;
+    items=null;apply.disabled=true;conflict.checked=false;q('[data-import-hotel-confirm]').checked=false;q('[data-import-preview]').innerHTML='';q('[data-import-report]').textContent='';message.textContent='';
+    const file=fileInput.files&&fileInput.files[0];
+    if(!file)return;
+    try{
+      if(!window.XLSX||!window.NightsReportImport)throw new Error('Библиотеката за Excel не е заредена. Обнови страницата.');
+      const buffer=await file.arrayBuffer();
+      if(generation!==fileGeneration||!backdrop.isConnected)return;
+      const book=XLSX.read(buffer,{type:'array'});
+      const parsed=NightsReportImport.parseReport(book,XLSX);
+      const first=book.Sheets[book.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(first,{header:1,raw:false,defval:''});
+      const source=rows.flat().map(value=>String(value)).find(value=>/^\s*Хотел\s*:/i.test(value));
+      const reportHotel=source&&source.match(/^\s*Хотел\s*:\s*([^\r\n]+)/i);
+      q('[data-import-report]').textContent=reportHotel?'Хотел във файла: '+reportHotel[1].trim():'Хотелът не е разпознат във файла. Провери избрания хотел.';
+      items=parsed;
+      q('[data-import-preview]').innerHTML='<table><thead><tr><th>Месец</th><th>Стаи</th><th>Гости</th><th>Приходи</th></tr></thead><tbody>'+items.map(item=>`<tr><td>${escapeHtml(monthNames[item.month-1])} ${item.year}</td><td>${formatHotelNightsNumber(item.room)}</td><td>${formatHotelNightsNumber(item.guest)}</td><td>${formatHotelRevenue(item.revenue)}</td></tr>`).join('')+'</tbody></table>';
+      refresh();
+    }catch(error){if(generation===fileGeneration){items=null;message.textContent=error.message||'Файлът не може да бъде прочетен.';}}
+  });
+  apply.addEventListener('click',()=>{
+    if(!items||!hotelNightsValidDate(dateInput.value)||!q('[data-import-hotel-confirm]').checked)return;
+    if(getActiveWeek()!==week||!week.hotels.includes(hotel)){message.textContent='Избраният хотел или седмица е променен. Отвори импорта отново.';return;}
+    if(conflicts().length&&!conflict.checked){refresh();return;}
+    const date=dateInput.value;
+    for(const item of items){
+      const key=hotelNightsRecordKeyForDate(item.year,item.month,date);
+      for(const metric of ['room','guest','revenue']){
+        hotelMetricDailyData(hotel,metric)[key]=String(item[metric]);
+        refreshHotelMetricMonthFromDaily(hotel,metric,item.year,item.month);
+      }
+      if(q('[data-import-visible]').checked){
+        const months=hotelSeasonMonths(item.year,hotel);
+        hotel.nightsVisibleMonthsByYear[String(item.year)]=[...new Set([...months,item.month])].sort((a,b)=>a-b);
+      }
+      hotelNightsPreviewDates.delete(hotelNightsPreviewMapKey(hotelId,item.year,item.month));
+    }
+    syncHotelNightsAnalyticsAcrossWeeks(week,hotelId);
+    touchWeek(week);
+    scheduleSilentStateSave();
+    close();renderHotelNights();
+  });
+}
 function renderHotelNights(){
   const w=getActiveWeek();
   const wrap=document.getElementById('hotelNightsPanel');
@@ -6975,6 +7058,7 @@ function renderHotelNights(){
         <button class="small" type="button" data-nights-year-next>›</button>
         <button class="small hotel-targets-open-btn" type="button" data-open-hotel-targets>Таргети</button>
         <button class="small hotel-months-open-btn" type="button" data-open-hotel-months>Месеци</button>
+        <button class="small" type="button" data-import-hotel-nights>Импорт на таблица</button>
         <button class="small hotel-nights-screenshot-btn" type="button" data-download-hotel-nights-screenshot>Screenshot</button>
       </div>
       <div class="hotel-nights-summary">
@@ -7026,6 +7110,8 @@ function renderHotelNights(){
   if(targetsButton)targetsButton.addEventListener('click',toggleHotelNightsTargets);
   const monthsButton=wrap.querySelector('[data-open-hotel-months]');
   if(monthsButton)monthsButton.addEventListener('click',toggleHotelNightsMonths);
+  const importButton=wrap.querySelector('[data-import-hotel-nights]');
+  if(importButton)importButton.addEventListener('click',()=>openHotelNightsImport(selected.id));
   const screenshotButton=wrap.querySelector('[data-download-hotel-nights-screenshot]');
   if(screenshotButton)screenshotButton.addEventListener('click',()=>downloadHotelNightsScreenshot(screenshotButton));
   wrap.querySelectorAll('[data-close-hotel-targets]').forEach(button=>button.addEventListener('click',closeHotelNightsTargets));
