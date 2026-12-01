@@ -1103,6 +1103,16 @@
     .hotel-nights-month.metric-card:hover,.hotel-nights-month.metric-card:focus{border-color:var(--section-theme-accent,#2563eb);box-shadow:0 4px 12px rgba(37,99,235,.12);outline:0;transform:translateY(-1px)}
     .hotel-nights-grid.combined-grid{grid-template-columns:repeat(3,minmax(414px,1fr));gap:10px}
     .hotel-nights-month.metric-card.combined{padding:0;overflow:hidden}
+    .nights-import-dialog{width:min(720px,100%);max-height:90vh;overflow:auto}
+    .nights-import-fields{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+    .nights-import-fields label{display:grid;gap:5px;font-weight:700;font-size:12px}
+    .nights-import-table{overflow-x:auto;margin:10px 0}
+    .nights-import-table table{width:100%;border-collapse:collapse;font-size:12px}
+    .nights-import-table th,.nights-import-table td{border:1px solid #cbd5e1;padding:7px;text-align:right;white-space:nowrap}
+    .nights-import-table th:first-child,.nights-import-table td:first-child{text-align:left}
+    .nights-import-message{color:#b91c1c;font-size:12px;font-weight:700}
+    .nights-import-check{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:12px}
+    .nights-import-check[hidden]{display:none}
     .hotel-nights-month-name{display:flex;align-items:flex-start;gap:8px;min-height:42px;padding:8px 9px;background:var(--section-theme-soft,#eff6ff);color:var(--section-theme-text,#1e3a8a);font-size:16px;font-weight:900;border-bottom:1px solid var(--section-theme-border,#bfdbfe)}
     .hotel-nights-month-title{flex:0 0 auto;line-height:24px}
     .hotel-nights-month-dates{display:grid;grid-template-columns:22px minmax(0,1fr);flex:1 1 auto;min-width:0;gap:3px;align-items:start;padding:1px 0 2px}
