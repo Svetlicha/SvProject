@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hotel-discounts-supabase-pwa-20261102-4';
+const CACHE_NAME = 'hotel-discounts-supabase-pwa-20261201-1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const APP_SHELL = [
   './assets/supabase-auth.css',
   './assets/supabase-state-store.js',
   './assets/supabase-auth.js',
+  './assets/xlsx-0.20.3.min.js',
+  './assets/nights-report-import.js?v=20261201-1',
   './assets/phone-zoom.js?v=20260905-phone-zoom-1',
   './assets/section-loader.js',
   './assets/algara-prices-v26-lite-data.js',
