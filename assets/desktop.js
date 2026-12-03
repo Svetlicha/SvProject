@@ -1743,10 +1743,14 @@ function positionDatePicker(){
   const viewportTop=window.scrollY+margin;
   const viewportBottom=window.scrollY+window.innerHeight-margin;
   const anchorLeft=rect.left+window.scrollX;
-  const preferredLeft=anchorLeft-pickerWidth-margin;
+  const isImportDate=anchor.hasAttribute('data-import-date');
+  const preferredLeft=isImportDate?anchorLeft:anchorLeft-pickerWidth-margin;
   const maxLeft=Math.max(viewportLeft,viewportRight-pickerWidth);
   const left=Math.min(Math.max(preferredLeft,viewportLeft),maxLeft);
-  let top=rect.top+window.scrollY;
+  let top=(isImportDate?rect.bottom+8:rect.top)+window.scrollY;
+  if(isImportDate&&top+pickerHeight>viewportBottom&&rect.top+window.scrollY-pickerHeight-8>=viewportTop){
+    top=rect.top+window.scrollY-pickerHeight-8;
+  }
   top=Math.min(Math.max(top,viewportTop),Math.max(viewportTop,viewportBottom-pickerHeight));
   picker.style.left=left+'px';
   picker.style.top=top+'px';
@@ -1794,7 +1798,7 @@ function renderDatePicker(){
     document.body.appendChild(picker);
   }
   const singleMonth=pickerMode==='single'&&activeDateInput&&activeDateInput.dataset&&activeDateInput.dataset.calendarMonths==='1';
-  picker.className='date-picker'+(singleMonth?' single-month':'');
+  picker.className='date-picker'+(singleMonth?' single-month':'')+(activeDateInput?.hasAttribute('data-import-date')?' nights-import-calendar':'');
   const selectedISO=activeDateInput?getCalendarInputISO(activeDateInput):null;
   const rangeFrom=activeRangeInput?(rangeStartISO || activeRangeInput.dataset.from):null;
   const rangeTo=activeRangeInput ? (rangeStartISO ? rangeHoverISO : activeRangeInput.dataset.to) : null;
@@ -1843,6 +1847,15 @@ function changePickerMonth(delta){
 function selectCalendarDate(iso){
   if(!activeDateInput)return;
   const input=activeDateInput;
+  if(input.hasAttribute('data-import-date')){
+    input.dataset.dateIso=iso;
+    input.value=iso;
+    input.querySelector('[data-import-date-display]').textContent=formatHotelNightsImportDate(iso);
+    closeDatePicker();
+    input.focus({preventScroll:true});
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+    return;
+  }
   const hotelNightsRecordKey=input.dataset&&input.dataset.hotelDayDateEditor?input.dataset.hotelDayDateEditor:'';
   if(hotelNightsRecordKey&&hotelNightsDialog&&hotelNightsDialog.hotelId){
     input.dataset.dateIso=iso;
@@ -6929,20 +6942,33 @@ async function downloadHotelNightsScreenshot(button){
     if(button){button.disabled=false;button.textContent=originalText;}
   }
 }
+function formatHotelNightsImportDate(iso){
+  return iso.slice(5,7)+'.'+iso.slice(8,10)+'.'+iso.slice(0,4);
+}
 function openHotelNightsImport(hotelId){
   const week=getActiveWeek();
   const hotel=week&&week.hotels.find(item=>item.id===hotelId);
   if(!hotel)return;
   const backdrop=document.createElement('div');
+  const reportDate=todayISO();
   backdrop.className='hotel-nights-dialog-backdrop';
   backdrop.innerHTML=`<div class="hotel-nights-dialog nights-import-dialog" role="dialog" aria-modal="true" aria-label="Импорт на нощувки">
     <div class="hotel-nights-dialog-head"><div><strong>Импорт на таблица</strong><span>Хотел: ${escapeHtml(hotel.name||'')}</span></div><button type="button" class="icon-btn" data-import-close aria-label="Затвори">×</button></div>
-    <div class="nights-import-fields"><label>Excel файл <input type="file" accept=".xls,.xlsx" data-import-file></label><label>Дата на справката <input type="date" data-import-date value="${todayISO()}"></label></div>
+    <div class="nights-import-fields">
+      <label>Excel файл <input type="file" accept=".xls,.xlsx" data-import-file></label>
+      <div class="nights-import-date-field"><span id="nights-import-date-label">Дата на справката</span>
+        <button type="button" class="nights-import-date" data-calendar-months="1" data-import-date data-date-iso="${reportDate}" value="${reportDate}" aria-labelledby="nights-import-date-label nights-import-date-value">
+          <span id="nights-import-date-value" data-import-date-display>${formatHotelNightsImportDate(reportDate)}</span><span class="nights-import-calendar-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
     <div data-import-report></div><div class="nights-import-table" data-import-preview></div>
     <p class="nights-import-message" data-import-message role="status"></p>
-    <label class="nights-import-check"><input type="checkbox" data-import-hotel-confirm> Потвърждавам, че файлът е за избрания хотел</label>
-    <label class="nights-import-check"><input type="checkbox" data-import-visible checked> Покажи импортираните месеци за този хотел</label>
-    <label class="nights-import-check" data-import-conflict-label hidden><input type="checkbox" data-import-conflict> Съгласен съм да заменя съществуващите стойности за посочената дата.</label>
+    <div class="nights-import-options">
+      <label class="nights-import-check"><input type="checkbox" data-import-hotel-confirm><span>Потвърждавам, че файлът е за избрания хотел</span></label>
+      <label class="nights-import-check"><input type="checkbox" data-import-visible checked><span>Покажи импортираните месеци за този хотел</span></label>
+      <label class="nights-import-check" data-import-conflict-label hidden><input type="checkbox" data-import-conflict><span>Съгласен съм да заменя съществуващите стойности за посочената дата.</span></label>
+    </div>
     <div class="hotel-targets-actions"><button type="button" data-import-close>Отказ</button><button type="button" class="primary" data-import-apply disabled>Импортирай</button></div>
   </div>`;
   document.body.appendChild(backdrop);
@@ -6950,9 +6976,19 @@ function openHotelNightsImport(hotelId){
   const fileInput=q('[data-import-file]'), dateInput=q('[data-import-date]'), message=q('[data-import-message]');
   const apply=q('[data-import-apply]'), conflict=q('[data-import-conflict]');
   let items=null, fileGeneration=0;
-  function close(){ document.removeEventListener('keydown',onKey); backdrop.remove(); }
-  function onKey(event){ if(event.key==='Escape'){ event.preventDefault(); close(); } }
+  function close(){
+    if(activeDateInput===dateInput)closeDatePicker();
+    document.removeEventListener('keydown',onKey);
+    backdrop.remove();
+  }
+  function onKey(event){
+    if(event.key!=='Escape')return;
+    event.preventDefault();
+    if(activeDateInput===dateInput){closeDatePicker();dateInput.focus({preventScroll:true});}
+    else close();
+  }
   document.addEventListener('keydown',onKey);
+  dateInput.addEventListener('click',()=>openDatePicker(dateInput));
   backdrop.addEventListener('click',event=>{if(event.target===backdrop||event.target.closest('[data-import-close]'))close();});
   function conflicts(){
     if(!items||!hotelNightsValidDate(dateInput.value))return [];
