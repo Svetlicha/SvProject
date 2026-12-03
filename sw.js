@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hotel-discounts-supabase-pwa-20261201-1';
+const CACHE_NAME = 'hotel-discounts-supabase-pwa-20261203-1';
 const APP_SHELL = [
   './',
   './index.html',
