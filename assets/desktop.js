@@ -1582,6 +1582,7 @@ function toggleSection(section){
     renderAdvertisements();
   }
   if(section==='discountReservations'&&sectionOpen.discountReservations){
+    discountReservationSelectedYear=2027;
     renderDiscountReservations();
   }
   if(section==='form'&&sectionOpen.form){
@@ -4301,6 +4302,11 @@ function discountReservationClockText(item){
 function normalizeDiscountReservationPercent(value){
   return String(value===undefined||value===null?'':value).replace(/%/g,'').trim().slice(0,20);
 }
+let discountReservationSelectedYear=2027;
+function discountReservationYear(item){
+  const year=Number(item&&item.reservationYear);
+  return Number.isInteger(year)&&year>=1900&&year<=9999?year:2026;
+}
 function normalizeDiscountReservations(items){
   const normalized=(Array.isArray(items)?items:[]).map((item,index)=>{
     const checkInISO=item&&(item.checkInISO||item.checkInDateISO||item.checkInDate)?String(item.checkInISO||item.checkInDateISO||item.checkInDate):normalizeDiscountReservationDateISO(item&&(item.checkIn||item.chin||item.fromDate));
@@ -4335,6 +4341,7 @@ function normalizeDiscountReservations(items){
       comment:item&&(item.comment||item.note||item.text)?String(item.comment||item.note||item.text):'',
       isEditing:item&&item.isEditing!==undefined?!!item.isEditing:false,
       createdAt,
+      reservationYear:discountReservationYear(item),
       updatedAt:item&&item.updatedAt?String(item.updatedAt):(item&&item.createdAt?String(item.createdAt):new Date().toISOString()),
       autoNumber:Number.isFinite(rawAutoNumber)&&rawAutoNumber>0?Math.floor(rawAutoNumber):null,
       customFields:item&&item.customFields&&typeof item.customFields==='object'?Object.fromEntries(Object.entries(item.customFields).map(([k,v])=>[String(k),String(v===undefined||v===null?'':v)])):{}
@@ -4381,8 +4388,8 @@ function discountReservationNights(item){
 function addDiscountReservation(){
   const list=ensureDiscountReservations();
   const now=new Date().toISOString();
-  const nextNumber=list.reduce((max,item)=>Math.max(max,Number(item.autoNumber)||0),0)+1;
-  list.unshift({id:uid()+'_dr',hotel:'',reservationDate:formatDiscountReservationDateToday(),clockNumber:'',clockNumbers:[],quendooNumber:'',guestName:'',checkInISO:'',checkOutISO:'',checkIn:'',checkOut:'',configuration:'',roomType:'',price:'',discount:'',comment:'',customFields:{},isEditing:true,createdAt:now,updatedAt:now,autoNumber:nextNumber});
+  const nextNumber=list.filter(item=>discountReservationYear(item)===discountReservationSelectedYear).reduce((max,item)=>Math.max(max,Number(item.autoNumber)||0),0)+1;
+  list.unshift({id:uid()+'_dr',reservationYear:discountReservationSelectedYear,hotel:'',reservationDate:formatDiscountReservationDateToday(),clockNumber:'',clockNumbers:[],quendooNumber:'',guestName:'',checkInISO:'',checkOutISO:'',checkIn:'',checkOut:'',configuration:'',roomType:'',price:'',discount:'',comment:'',customFields:{},isEditing:true,createdAt:now,updatedAt:now,autoNumber:nextNumber});
   saveStateSafe();
   renderDiscountReservations();
   window.setTimeout(()=>{
@@ -4567,7 +4574,21 @@ function renderDiscountReservations(){
   const summary=document.getElementById('discountReservationsSummary');
   const settingsPanel=document.getElementById('discountReservationLayoutSettingsHost');
   if(!listEl)return;
-  const reservations=ensureDiscountReservations();
+  const allReservations=ensureDiscountReservations();
+  const reservations=allReservations.filter(item=>discountReservationYear(item)===discountReservationSelectedYear);
+  let yearSelect=document.getElementById('discountReservationsYear');
+  if(!yearSelect&&summary){
+    yearSelect=document.createElement('select');
+    yearSelect.id='discountReservationsYear';
+    yearSelect.setAttribute('aria-label','Година на резервациите');
+    summary.insertAdjacentElement('beforebegin',yearSelect);
+    yearSelect.addEventListener('change',()=>{discountReservationSelectedYear=Number(yearSelect.value);renderDiscountReservations();});
+  }
+  if(yearSelect){
+    const years=[...new Set([2026,2027,new Date().getFullYear(),new Date().getFullYear()+1,discountReservationSelectedYear,...allReservations.map(discountReservationYear)])].sort((a,b)=>a-b);
+    yearSelect.innerHTML=years.map(year=>`<option value="${year}">${year}</option>`).join('');
+    yearSelect.value=String(discountReservationSelectedYear);
+  }
   const layout=ensureDiscountReservationLayout();
   if(summary)summary.textContent=`Общо: ${reservations.length} резервации`;
   if(settingsPanel){
@@ -5731,7 +5752,7 @@ function openQuickSection(section){
   if(section==='ultra')renderUltraAllInclusive();
   if(section==='discounts')renderSelectorsAndPeriods();
   if(section==='checklist')renderChecklist();
-  if(section==='discountReservations')renderDiscountReservations();
+  if(section==='discountReservations'){discountReservationSelectedYear=2027;renderDiscountReservations();}
   if(section==='form')renderWorkForm();
   if(section==='email')renderEmailTable();
   if(section==='emailTxt')renderEmailTxt();
@@ -6943,7 +6964,7 @@ async function downloadHotelNightsScreenshot(button){
   }
 }
 function formatHotelNightsImportDate(iso){
-  return iso.slice(5,7)+'.'+iso.slice(8,10)+'.'+iso.slice(0,4);
+  return iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4);
 }
 function openHotelNightsImport(hotelId){
   const week=getActiveWeek();
@@ -11621,7 +11642,7 @@ function discountReservationFixedExportValue(item,column,index){
 }
 function buildDiscountReservationExportTable(){
   const headers=DISCOUNT_RESERVATION_EXPORT_COLUMNS_FIXED.map(column=>column.label);
-  const exportItems=[...ensureDiscountReservations()].sort((a,b)=>{
+  const exportItems=ensureDiscountReservations().filter(item=>discountReservationYear(item)===discountReservationSelectedYear).sort((a,b)=>{
     const an=Number(a.autoNumber)||0;
     const bn=Number(b.autoNumber)||0;
     if(an!==bn)return an-bn;
