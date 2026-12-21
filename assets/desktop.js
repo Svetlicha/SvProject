@@ -6538,7 +6538,7 @@ function updateHotelNightsTotalsUI(hotelId){
   if(!hotel)return;
   const pickup=document.querySelector('[data-hotel-pickup-summary]');
   if(pickup&&pickup.dataset.hotelPickupSummary===hotelId){
-    pickup.innerHTML=hotelNightsPickupSummary(hotel,hotelNightsYear);
+    pickup.innerHTML=hotelNightsPickupSummary(hotel,hotelNightsYear,pickup.querySelector('details')?.open);
   }
   document.querySelectorAll(`[data-hotel-nights-total="${hotelId}"]`).forEach(el=>{
     const year=el.dataset.year;
@@ -6697,7 +6697,7 @@ function hotelNightsPickupTotals(pairs){
     return {metric,values,count:comparable.length};
   });
 }
-function hotelNightsPickupSummary(hotel,year){
+function hotelNightsPickupSummary(hotel,year,historyOpen=false){
   const history=hotelNightsPickupHistory(hotel,year);
   const latest=history[0];
   const selectedDate=hotelNightsPreviewDates.get(hotelNightsPreviewMapKey(hotel.id,year,'pickup'));
@@ -6716,8 +6716,22 @@ function hotelNightsPickupSummary(hotel,year){
     return `<button type="button" class="hotel-nights-date-chip${active?' active':''}${date===latest.date?' latest':''}" data-hotel-pickup-date="${escapeAttr(date)}" aria-pressed="${active}">${formatHotelNightsImportDate(date)}</button>`;
   }).join('');
   const dateButtons=buttons?`<div class="hotel-pickup-date-buttons" role="group" aria-label="Дати на справките">${buttons}</div>`:'';
+  const rows=history.map(({date,previousDate,monthCount,metrics})=>`<tr>
+    <th scope="row">${formatHotelNightsImportDate(date)}</th>
+    <td>${previousDate?formatHotelNightsImportDate(previousDate):'—'}</td>
+    <td>${monthCount}</td>
+    ${metrics.map(({metric,values,count})=>`<td title="${count} сравними месеца">${hotelNightsPickupChange(values,metric)}</td>`).join('')}
+  </tr>`).join('');
+  const historyMenu=rows?`<details class="hotel-pickup-history"${historyOpen?' open':''}>
+    <summary>История по дати</summary>
+    <div class="hotel-pickup-history-scroll"><table aria-label="История на общия Pickup">
+      <thead><tr><th scope="col">Дата</th><th scope="col">Спрямо</th><th scope="col">Общи месеци</th>
+      ${HOTEL_NIGHTS_PICKUP_METRICS.map(metric=>`<th scope="col">${metric.label}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+  </details>`:'';
   return `<div class="hotel-pickup-heading"><strong>Общ Pickup</strong><small>${dates}</small>
-    <small>${selected?.monthCount||0} сравними месеца</small></div>${metrics}${dateButtons}`;
+    <small>${selected?.monthCount||0} сравними месеца</small></div>${metrics}${dateButtons}${historyMenu}`;
 }
 function hotelNightsMonthCard(hotel,month,label){
   const year=hotelNightsYear,previousYear=year-1;
@@ -7244,7 +7258,7 @@ function renderHotelNights(){
         <span class="hotel-nights-kpi"><i data-lucide="door-open" aria-hidden="true"></i><span>ADR на стая<strong data-hotel-room-adr-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${roomAdrYear}</strong></span></span>
     </div>
     <div class="hotel-pickup-summary" data-hotel-pickup-summary="${escapeAttr(selected.id)}">
-      ${hotelNightsPickupSummary(selected,hotelNightsYear)}
+      ${hotelNightsPickupSummary(selected,hotelNightsYear,wrap.querySelector('.hotel-pickup-history')?.open)}
     </div>
     <div class="hotel-nights-summary">
         <span class="hotel-nights-pill">Таргет нощувки: <span data-hotel-room-target-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${targetYearTotal}</span></span>
@@ -7269,7 +7283,7 @@ function renderHotelNights(){
     if(!button)return;
     const date=button.dataset.hotelPickupDate;
     setHotelNightsPreviewRecord(selected.id,hotelNightsYear,'pickup',button.classList.contains('latest')?'':date);
-    pickup.innerHTML=hotelNightsPickupSummary(selected,hotelNightsYear);
+    pickup.innerHTML=hotelNightsPickupSummary(selected,hotelNightsYear,pickup.querySelector('details')?.open);
     pickup.querySelector('[data-hotel-pickup-date][aria-pressed="true"]')?.focus({preventScroll:true});
   });
   const prev=wrap.querySelector('[data-nights-year-prev]');
