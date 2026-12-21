@@ -6538,7 +6538,7 @@ function updateHotelNightsTotalsUI(hotelId){
   if(!hotel)return;
   const pickup=document.querySelector('[data-hotel-pickup-summary]');
   if(pickup&&pickup.dataset.hotelPickupSummary===hotelId){
-    pickup.innerHTML=hotelNightsPickupSummary(hotel,hotelNightsYear);
+    pickup.innerHTML=hotelNightsPickupSummary(hotel,hotelNightsYear,pickup.querySelector('details')?.open);
   }
   document.querySelectorAll(`[data-hotel-nights-total="${hotelId}"]`).forEach(el=>{
     const year=el.dataset.year;
@@ -6640,7 +6640,7 @@ function hotelNightsPickupPair(hotel,year,month,selectedKey){
 }
 function hotelNightsPickupDates(pair){
   if(!pair)return '';
-  return pair.keys.map(key=>hotelNightsRecordDateFromKey(key).split('-').reverse().join('.')).join(' → ');
+  return pair.keys.map(key=>formatHotelNightsImportDate(hotelNightsRecordDateFromKey(key))).join(' → ');
 }
 function hotelNightsPickupValues(pair,metric){
   if(!pair)return null;
@@ -6663,21 +6663,67 @@ function hotelNightsPickupValue(pair,key){
   const metric=HOTEL_NIGHTS_PICKUP_METRICS.find(metric=>metric.key===key);
   return hotelNightsPickupChange(hotelNightsPickupValues(pair,metric),metric);
 }
-function hotelNightsPickupSummary(hotel,year){
-  const pairs=Array.from({length:12},(_,i)=>hotelNightsPickupPair(hotel,year,i+1)).filter(Boolean);
-  const metrics=HOTEL_NIGHTS_PICKUP_METRICS.map(metric=>{
+function hotelNightsPickupHistory(hotel,year){
+  const reports=new Map();
+  for(const metric of ['room','guest','revenue']){
+    for(const [key,value] of Object.entries(hotelMetricDailyData(hotel,metric))){
+      const month=hotelNightsRecordTargetMonthFromKey(key);
+      if(!month.startsWith(year+'-')||value==null||String(value).trim()==='')continue;
+      const date=hotelNightsRecordDateFromKey(key);
+      if(!reports.has(date))reports.set(date,new Map());
+      const months=reports.get(date);
+      if(!months.has(month))months.set(month,{room:null,guest:null,revenue:null});
+      months.get(month)[metric]=parseHotelMetricNumber(value);
+    }
+  }
+  const dates=[...reports.keys()].sort();
+  return dates.map((date,index)=>{
+    const previousDate=dates[index-1];
+    const pairs=[];
+    for(const [month,current] of reports.get(date)){
+      const previous=reports.get(previousDate)?.get(month);
+      if(previous)pairs.push({snapshots:[previous,current]});
+    }
+    return {date,previousDate,monthCount:pairs.length,metrics:hotelNightsPickupTotals(pairs)};
+  }).reverse();
+}
+function hotelNightsPickupTotals(pairs){
+  return HOTEL_NIGHTS_PICKUP_METRICS.map(metric=>{
     const comparable=pairs.filter(pair=>hotelNightsPickupValues(pair,metric));
     const sum=(index,key)=>comparable.reduce((total,pair)=>total+pair.snapshots[index][key],0);
     const values=comparable.length?[0,1].map(index=>metric.denominator
       ?sum(index,'revenue')/sum(index,metric.denominator)
       :sum(index,metric.key)):null;
+    return {metric,values,count:comparable.length};
+  });
+}
+function hotelNightsPickupSummary(hotel,year,historyOpen=false){
+  const history=hotelNightsPickupHistory(hotel,year);
+  const latest=history[0];
+  const dates=latest?.previousDate
+    ?`${formatHotelNightsImportDate(latest.previousDate)} → ${formatHotelNightsImportDate(latest.date)}`:'—';
+  const metrics=(latest?.metrics||hotelNightsPickupTotals([])).map(({metric,values,count})=>{
     const range=values?values.map(metric.format).join(' → '):'—';
-    const count=comparable.length;
     return `<div class="hotel-pickup-total" title="${count} месеца с две сравними стойности">
       <span>${metric.label}</span><strong>${hotelNightsPickupChange(values,metric)}</strong><small>${range}</small>
     </div>`;
   }).join('');
-  return `<div class="hotel-pickup-heading"><strong>Общ Pickup</strong><small>${pairs.length} месеца с поне два записа</small></div>${metrics}`;
+  const rows=history.map(({date,previousDate,monthCount,metrics})=>`<tr>
+    <th scope="row">${formatHotelNightsImportDate(date)}</th>
+    <td>${previousDate?formatHotelNightsImportDate(previousDate):'—'}</td>
+    <td>${monthCount}</td>
+    ${metrics.map(({metric,values,count})=>`<td title="${count} сравними месеца">${hotelNightsPickupChange(values,metric)}</td>`).join('')}
+  </tr>`).join('');
+  const historyMarkup=history.length?`<details class="hotel-pickup-history"${historyOpen?' open':''}>
+    <summary>История по дати</summary>
+    <div class="hotel-pickup-history-scroll"><table aria-label="История на общия Pickup">
+      <thead><tr><th scope="col">Дата</th><th scope="col">Спрямо</th><th scope="col">Общи месеци</th>
+      ${HOTEL_NIGHTS_PICKUP_METRICS.map(metric=>`<th scope="col">${metric.label}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+  </details>`:'';
+  return `<div class="hotel-pickup-heading"><strong>Общ Pickup</strong><small>${dates}</small>
+    <small>${latest?.monthCount||0} сравними месеца</small></div>${metrics}${historyMarkup}`;
 }
 function hotelNightsMonthCard(hotel,month,label){
   const year=hotelNightsYear,previousYear=year-1;
@@ -6705,7 +6751,7 @@ function hotelNightsMonthCard(hotel,month,label){
     <div class="hotel-nights-month-name"><span class="hotel-nights-month-title"><i data-lucide="calendar-days" aria-hidden="true"></i>${escapeHtml(label)}</span><small class="hotel-pickup-dates" data-hotel-pickup-dates="${year}:${month}">${escapeHtml(pickupDates)}</small></div>
     ${hotelNightsMonthDateButtons(hotel,year,month,previewRecordKey)}
     <div class="hotel-nights-comparison-scroll">
-    <div class="hotel-nights-comparison-head"><span>Показател</span><strong>Цел</strong><strong>${year}</strong><strong class="hotel-pickup-cell">Pickup</strong><strong>Δ Цел</strong><strong>Δ ${previousYear}</strong><strong>${previousYear}</strong></div>
+    <div class="hotel-nights-comparison-head"><span>Показател</span><strong>Цел</strong><strong>${year}</strong><strong class="hotel-pickup-cell">Pickup</strong><strong>Δ Цел</strong><strong title="Избрана година минус предходна година">${year} − ${previousYear}</strong><strong>${previousYear}</strong></div>
     <div class="hotel-nights-comparison-row target-source"><span>Нощувки стаи</span><strong data-hotel-room-target-value="${year}:${month}">${formatHotelNightsNumber(roomTarget)}</strong><strong data-hotel-month-value="room:${year}:${month}">${formatHotelNightsNumber(room)}</strong>${pickupCell('room')}${hotelTargetProgressMarkup(room,roomTarget,formatHotelNightsNumber,`data-hotel-room-target-remaining="${year}:${month}"`)}${hotelYearDifferenceMarkup(room,roomPrevious,formatHotelNightsNumber,`data-hotel-month-difference="room:${year}:${month}"`)}<strong data-hotel-month-value="room:${previousYear}:${month}">${formatHotelNightsNumber(roomPrevious)}</strong></div>
     <div class="hotel-nights-comparison-row"><span>Нощувки гости</span>${emptyTarget}<strong data-hotel-month-value="guest:${year}:${month}">${formatHotelNightsNumber(guest)}</strong>${pickupCell('guest')}${emptyTarget}${hotelYearDifferenceMarkup(guest,guestPrevious,formatHotelNightsNumber,`data-hotel-month-difference="guest:${year}:${month}"`)}<strong data-hotel-month-value="guest:${previousYear}:${month}">${formatHotelNightsNumber(guestPrevious)}</strong></div>
     <div class="hotel-nights-comparison-row target-source"><span>Приходи</span><strong data-hotel-revenue-target-value="${year}:${month}">${formatHotelRevenue(revenueTarget)}</strong><strong data-hotel-month-value="revenue:${year}:${month}">${formatHotelRevenue(revenue)}</strong>${pickupCell('revenue')}${hotelTargetProgressMarkup(revenue,revenueTarget,formatHotelRevenue,`data-hotel-revenue-target-remaining="${year}:${month}"`)}${hotelYearDifferenceMarkup(revenue,revenuePrevious,formatHotelRevenue,`data-hotel-month-difference="revenue:${year}:${month}"`)}<strong data-hotel-month-value="revenue:${previousYear}:${month}">${formatHotelRevenue(revenuePrevious)}</strong></div>
@@ -7204,7 +7250,7 @@ function renderHotelNights(){
         <span class="hotel-nights-kpi"><i data-lucide="door-open" aria-hidden="true"></i><span>ADR на стая<strong data-hotel-room-adr-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${roomAdrYear}</strong></span></span>
     </div>
     <div class="hotel-pickup-summary" data-hotel-pickup-summary="${escapeAttr(selected.id)}">
-      ${hotelNightsPickupSummary(selected,hotelNightsYear)}
+      ${hotelNightsPickupSummary(selected,hotelNightsYear,wrap.querySelector('.hotel-pickup-history')?.open)}
     </div>
     <div class="hotel-nights-summary">
         <span class="hotel-nights-pill">Таргет нощувки: <span data-hotel-room-target-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${targetYearTotal}</span></span>
