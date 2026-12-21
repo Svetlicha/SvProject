@@ -6536,6 +6536,10 @@ function updateHotelNightsTotalsUI(hotelId){
   if(!w)return;
   const hotel=w.hotels.find(h=>h.id===hotelId);
   if(!hotel)return;
+  const pickup=document.querySelector('[data-hotel-pickup-summary]');
+  if(pickup&&pickup.dataset.hotelPickupSummary===hotelId){
+    pickup.innerHTML=hotelNightsPickupSummary(hotel,hotelNightsYear);
+  }
   document.querySelectorAll(`[data-hotel-nights-total="${hotelId}"]`).forEach(el=>{
     const year=el.dataset.year;
     el.textContent=formatHotelNightsNumber(hotelNightsTotal(hotel,year||undefined));
@@ -6574,6 +6578,15 @@ function updateHotelNightsTotalsUI(hotelId){
 function updateHotelNightsMonthUI(hotel,year,month){
   const previousYear=year-1;
   const previewRecordKey=hotelNightsPreviewRecordKey(hotel,year,month);
+  const pickup=hotelNightsPickupPair(hotel,year,month,previewRecordKey);
+  document.querySelectorAll(`[data-hotel-pickup-month="${year}:${month}"]`).forEach(el=>{
+    const metric=el.dataset.pickupMetric;
+    el.innerHTML=hotelNightsPickupValue(pickup,metric);
+    el.title=hotelNightsPickupDates(pickup);
+  });
+  document.querySelectorAll(`[data-hotel-pickup-dates="${year}:${month}"]`).forEach(el=>{
+    el.textContent=hotelNightsPickupDates(pickup);
+  });
   ['guest','room','revenue'].forEach(metric=>{
     const value=hotelMetricPreviewValue(hotel,metric,year,month,previewRecordKey);
     const previousValue=hotelMetricMonthValue(hotel,metric,previousYear,month);
@@ -6607,6 +6620,65 @@ function updateHotelNightsMonthUI(hotel,year,month){
     summary.innerHTML=`Стаи: <strong>${formatHotelNightsNumber(latestRooms)}</strong> · Гости: <strong>${formatHotelNightsNumber(latestGuest)}</strong> · Приходи: <strong>${formatHotelRevenue(latestRevenue)}</strong> · ADR човек: <strong>${formatHotelAdr(latestRevenue,latestGuest)}</strong> · ADR стая: <strong>${formatHotelAdr(latestRevenue,latestRooms)}</strong>`;
   }
 }
+const HOTEL_NIGHTS_PICKUP_METRICS=[
+  {key:'room',label:'Стаи',format:formatHotelNightsNumber},
+  {key:'guest',label:'Гости',format:formatHotelNightsNumber},
+  {key:'revenue',label:'Приходи',format:formatHotelRevenue},
+  {key:'personAdr',label:'ADR човек',format:formatHotelAdrValue,denominator:'guest'},
+  {key:'roomAdr',label:'ADR стая',format:formatHotelAdrValue,denominator:'room'}
+];
+function hotelNightsPickupPair(hotel,year,month,selectedKey){
+  const records=hotelNightsMonthRecordedDates(hotel,year,month);
+  const index=selectedKey?records.indexOf(selectedKey):records.length-1;
+  if(index<1)return null;
+  const keys=[records[index-1],records[index]];
+  const snapshots=keys.map(key=>Object.fromEntries(['room','guest','revenue'].map(metric=>{
+    const raw=hotelMetricDailyData(hotel,metric)[key];
+    return [metric,raw==null||String(raw).trim()===''?null:parseHotelMetricNumber(raw)];
+  })));
+  return {keys,snapshots};
+}
+function hotelNightsPickupDates(pair){
+  if(!pair)return '';
+  return pair.keys.map(key=>hotelNightsRecordDateFromKey(key).split('-').reverse().join('.')).join(' → ');
+}
+function hotelNightsPickupValues(pair,metric){
+  if(!pair)return null;
+  const {key,denominator}=metric;
+  const values=pair.snapshots.map(snapshot=>{
+    if(!denominator)return snapshot[key];
+    return snapshot.revenue!=null&&snapshot[denominator]>0?snapshot.revenue/snapshot[denominator]:null;
+  });
+  return values.some(value=>value==null)?null:values;
+}
+function hotelNightsPickupChange(values,metric){
+  if(!values)return '<span class="hotel-pickup-empty">—</span>';
+  const change=values[1]-values[0];
+  const amount=metric.format(Math.abs(change));
+  const sign=parseHotelMetricNumber(amount)===0?0:Math.sign(change);
+  const tone=sign>0?'positive':sign<0?'negative':'even';
+  return `<span class="hotel-pickup-${tone}">${sign>0?'+':sign<0?'−':''}${amount}</span>`;
+}
+function hotelNightsPickupValue(pair,key){
+  const metric=HOTEL_NIGHTS_PICKUP_METRICS.find(metric=>metric.key===key);
+  return hotelNightsPickupChange(hotelNightsPickupValues(pair,metric),metric);
+}
+function hotelNightsPickupSummary(hotel,year){
+  const pairs=Array.from({length:12},(_,i)=>hotelNightsPickupPair(hotel,year,i+1)).filter(Boolean);
+  const metrics=HOTEL_NIGHTS_PICKUP_METRICS.map(metric=>{
+    const comparable=pairs.filter(pair=>hotelNightsPickupValues(pair,metric));
+    const sum=(index,key)=>comparable.reduce((total,pair)=>total+pair.snapshots[index][key],0);
+    const values=comparable.length?[0,1].map(index=>metric.denominator
+      ?sum(index,'revenue')/sum(index,metric.denominator)
+      :sum(index,metric.key)):null;
+    const range=values?values.map(metric.format).join(' → '):'—';
+    const count=comparable.length;
+    return `<div class="hotel-pickup-total" title="${count} месеца с две сравними стойности">
+      <span>${metric.label}</span><strong>${hotelNightsPickupChange(values,metric)}</strong><small>${range}</small>
+    </div>`;
+  }).join('');
+  return `<div class="hotel-pickup-heading"><strong>Общ Pickup</strong><small>${pairs.length} месеца с поне два записа</small></div>${metrics}`;
+}
 function hotelNightsMonthCard(hotel,month,label){
   const year=hotelNightsYear,previousYear=year-1;
   const previewRecordKey=hotelNightsPreviewRecordKey(hotel,year,month);
@@ -6626,14 +6698,20 @@ function hotelNightsMonthCard(hotel,month,label){
   const personAdrPrevious=hotelAdrValue(revenuePrevious,guestPrevious);
   const roomAdr=hotelAdrValue(revenue,room);
   const roomAdrPrevious=hotelAdrValue(revenuePrevious,roomPrevious);
+  const pickup=hotelNightsPickupPair(hotel,year,month,previewRecordKey);
+  const pickupDates=hotelNightsPickupDates(pickup);
+  const pickupCell=key=>`<strong class="hotel-pickup-cell" data-hotel-pickup-month="${year}:${month}" data-pickup-metric="${key}" title="${escapeAttr(pickupDates)}">${hotelNightsPickupValue(pickup,key)}</strong>`;
   return `<div class="hotel-nights-month metric-card combined" role="button" tabindex="0" data-open-hotel-nights-month="${month}">
-    <div class="hotel-nights-month-name"><span class="hotel-nights-month-title">${escapeHtml(label)}</span>${hotelNightsMonthDateButtons(hotel,year,month,previewRecordKey)}</div>
-    <div class="hotel-nights-comparison-head"><span>Показател</span><strong>Таргет ${year}</strong><strong>${year}</strong><strong>Таргет-${year}</strong><strong>${year}-${previousYear}</strong><strong>${previousYear}</strong></div>
-    <div class="hotel-nights-comparison-row target-source"><span>Нощувки стаи</span><strong data-hotel-room-target-value="${year}:${month}">${formatHotelNightsNumber(roomTarget)}</strong><strong data-hotel-month-value="room:${year}:${month}">${formatHotelNightsNumber(room)}</strong>${hotelTargetProgressMarkup(room,roomTarget,formatHotelNightsNumber,`data-hotel-room-target-remaining="${year}:${month}"`)}${hotelYearDifferenceMarkup(room,roomPrevious,formatHotelNightsNumber,`data-hotel-month-difference="room:${year}:${month}"`)}<strong data-hotel-month-value="room:${previousYear}:${month}">${formatHotelNightsNumber(roomPrevious)}</strong></div>
-    <div class="hotel-nights-comparison-row"><span>Нощувки гости</span>${emptyTarget}<strong data-hotel-month-value="guest:${year}:${month}">${formatHotelNightsNumber(guest)}</strong>${emptyTarget}${hotelYearDifferenceMarkup(guest,guestPrevious,formatHotelNightsNumber,`data-hotel-month-difference="guest:${year}:${month}"`)}<strong data-hotel-month-value="guest:${previousYear}:${month}">${formatHotelNightsNumber(guestPrevious)}</strong></div>
-    <div class="hotel-nights-comparison-row target-source"><span>Приходи</span><strong data-hotel-revenue-target-value="${year}:${month}">${formatHotelRevenue(revenueTarget)}</strong><strong data-hotel-month-value="revenue:${year}:${month}">${formatHotelRevenue(revenue)}</strong>${hotelTargetProgressMarkup(revenue,revenueTarget,formatHotelRevenue,`data-hotel-revenue-target-remaining="${year}:${month}"`)}${hotelYearDifferenceMarkup(revenue,revenuePrevious,formatHotelRevenue,`data-hotel-month-difference="revenue:${year}:${month}"`)}<strong data-hotel-month-value="revenue:${previousYear}:${month}">${formatHotelRevenue(revenuePrevious)}</strong></div>
-    <div class="hotel-nights-comparison-row adr"><span>ADR на човек</span>${emptyTarget}<strong data-hotel-month-person-adr="${year}:${month}">${formatHotelAdrValue(personAdr)}</strong>${emptyTarget}${hotelYearDifferenceMarkup(personAdr,personAdrPrevious,formatHotelAdrValue,`data-hotel-month-person-adr-difference="${year}:${month}"`)}<strong data-hotel-month-person-adr="${previousYear}:${month}">${formatHotelAdrValue(personAdrPrevious)}</strong></div>
-    <div class="hotel-nights-comparison-row adr"><span>ADR на стая</span>${emptyTarget}<strong data-hotel-month-room-adr="${year}:${month}">${formatHotelAdrValue(roomAdr)}</strong>${emptyTarget}${hotelYearDifferenceMarkup(roomAdr,roomAdrPrevious,formatHotelAdrValue,`data-hotel-month-room-adr-difference="${year}:${month}"`)}<strong data-hotel-month-room-adr="${previousYear}:${month}">${formatHotelAdrValue(roomAdrPrevious)}</strong></div>
+    <div class="hotel-nights-month-name"><span class="hotel-nights-month-title"><i data-lucide="calendar-days" aria-hidden="true"></i>${escapeHtml(label)}</span><small class="hotel-pickup-dates" data-hotel-pickup-dates="${year}:${month}">${escapeHtml(pickupDates)}</small></div>
+    ${hotelNightsMonthDateButtons(hotel,year,month,previewRecordKey)}
+    <div class="hotel-nights-comparison-scroll">
+    <div class="hotel-nights-comparison-head"><span>Показател</span><strong>Цел</strong><strong>${year}</strong><strong class="hotel-pickup-cell">Pickup</strong><strong>Δ Цел</strong><strong>Δ ${previousYear}</strong><strong>${previousYear}</strong></div>
+    <div class="hotel-nights-comparison-row target-source"><span>Нощувки стаи</span><strong data-hotel-room-target-value="${year}:${month}">${formatHotelNightsNumber(roomTarget)}</strong><strong data-hotel-month-value="room:${year}:${month}">${formatHotelNightsNumber(room)}</strong>${pickupCell('room')}${hotelTargetProgressMarkup(room,roomTarget,formatHotelNightsNumber,`data-hotel-room-target-remaining="${year}:${month}"`)}${hotelYearDifferenceMarkup(room,roomPrevious,formatHotelNightsNumber,`data-hotel-month-difference="room:${year}:${month}"`)}<strong data-hotel-month-value="room:${previousYear}:${month}">${formatHotelNightsNumber(roomPrevious)}</strong></div>
+    <div class="hotel-nights-comparison-row"><span>Нощувки гости</span>${emptyTarget}<strong data-hotel-month-value="guest:${year}:${month}">${formatHotelNightsNumber(guest)}</strong>${pickupCell('guest')}${emptyTarget}${hotelYearDifferenceMarkup(guest,guestPrevious,formatHotelNightsNumber,`data-hotel-month-difference="guest:${year}:${month}"`)}<strong data-hotel-month-value="guest:${previousYear}:${month}">${formatHotelNightsNumber(guestPrevious)}</strong></div>
+    <div class="hotel-nights-comparison-row target-source"><span>Приходи</span><strong data-hotel-revenue-target-value="${year}:${month}">${formatHotelRevenue(revenueTarget)}</strong><strong data-hotel-month-value="revenue:${year}:${month}">${formatHotelRevenue(revenue)}</strong>${pickupCell('revenue')}${hotelTargetProgressMarkup(revenue,revenueTarget,formatHotelRevenue,`data-hotel-revenue-target-remaining="${year}:${month}"`)}${hotelYearDifferenceMarkup(revenue,revenuePrevious,formatHotelRevenue,`data-hotel-month-difference="revenue:${year}:${month}"`)}<strong data-hotel-month-value="revenue:${previousYear}:${month}">${formatHotelRevenue(revenuePrevious)}</strong></div>
+    <div class="hotel-nights-comparison-row adr"><span>ADR на човек</span>${emptyTarget}<strong data-hotel-month-person-adr="${year}:${month}">${formatHotelAdrValue(personAdr)}</strong>${pickupCell('personAdr')}${emptyTarget}${hotelYearDifferenceMarkup(personAdr,personAdrPrevious,formatHotelAdrValue,`data-hotel-month-person-adr-difference="${year}:${month}"`)}<strong data-hotel-month-person-adr="${previousYear}:${month}">${formatHotelAdrValue(personAdrPrevious)}</strong></div>
+    <div class="hotel-nights-comparison-row adr"><span>ADR на стая</span>${emptyTarget}<strong data-hotel-month-room-adr="${year}:${month}">${formatHotelAdrValue(roomAdr)}</strong>${pickupCell('roomAdr')}${emptyTarget}${hotelYearDifferenceMarkup(roomAdr,roomAdrPrevious,formatHotelAdrValue,`data-hotel-month-room-adr-difference="${year}:${month}"`)}<strong data-hotel-month-room-adr="${previousYear}:${month}">${formatHotelAdrValue(roomAdrPrevious)}</strong></div>
+    </div>
   </div>`;
 }
 function hotelNightsMonthRecordedDates(hotel,year,month){
@@ -6918,8 +6996,7 @@ async function downloadHotelNightsScreenshot(button){
     alert('Отвори раздел Нощувки, за да направя screenshot.');
     return;
   }
-  const originalText=button?button.textContent:'';
-  if(button){button.disabled=true;button.textContent='...';}
+  if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
   try{
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     const rect=section.getBoundingClientRect();
@@ -6960,7 +7037,7 @@ async function downloadHotelNightsScreenshot(button){
     console.error(err);
     alert('Не успях да направя screenshot. Опитай пак след презареждане на страницата.');
   }finally{
-    if(button){button.disabled=false;button.textContent=originalText;}
+    if(button){button.disabled=false;button.removeAttribute('aria-busy');}
   }
 }
 function formatHotelNightsImportDate(iso){
@@ -7106,33 +7183,38 @@ function renderHotelNights(){
   const targetsDialog=hotelNightsTargetsOpen?renderHotelNightsTargetsDialog(selected,hotelNightsYear):'';
   const monthsDialog=hotelNightsMonthsOpen?renderHotelNightsMonthsDialog(selected,hotelNightsYear):'';
   wrap.innerHTML=`
-    <div class="hotel-nights-tabs">${tabs}</div>
     <div class="hotel-nights-yearbar">
-      <div><strong>Нощувки по месеци</strong><div class="muted">Попълва се ръчно и не е обвързано с други раздели.</div></div>
+      <h3><i data-lucide="bed-double" aria-hidden="true"></i>Нощувки</h3>
       <div class="hotel-nights-year-actions">
-        <button class="small" type="button" data-nights-year-prev>‹</button>
+        <button class="small" type="button" data-nights-year-prev aria-label="Предходна година" title="Предходна година">‹</button>
         <strong>${hotelNightsYear}</strong>
-        <button class="small" type="button" data-nights-year-next>›</button>
+        <button class="small" type="button" data-nights-year-next aria-label="Следваща година" title="Следваща година">›</button>
         <button class="small hotel-targets-open-btn" type="button" data-open-hotel-targets>Таргети</button>
         <button class="small hotel-months-open-btn" type="button" data-open-hotel-months>Месеци</button>
-        <button class="small" type="button" data-import-hotel-nights>Импорт на таблица</button>
-        <button class="small hotel-nights-screenshot-btn" type="button" data-download-hotel-nights-screenshot>Screenshot</button>
+        <button class="small" type="button" data-import-hotel-nights><i data-lucide="upload" aria-hidden="true"></i>Импорт</button>
+        <button class="small hotel-nights-screenshot-btn" type="button" data-download-hotel-nights-screenshot aria-label="Screenshot" title="Screenshot"><i data-lucide="camera" aria-hidden="true"></i></button>
       </div>
-      <div class="hotel-nights-summary">
-        <span class="hotel-nights-pill">Нощувки гости: <span data-hotel-nights-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${guestYearTotal}</span></span>
-        <span class="hotel-nights-pill">Нощувки стаи: <span data-hotel-room-nights-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${roomYearTotal}</span></span>
+    </div>
+    <div class="hotel-nights-tabs">${tabs}</div>
+    <div class="hotel-nights-kpis">
+        <span class="hotel-nights-kpi"><i data-lucide="bed-double" aria-hidden="true"></i><span>Нощувки стаи<strong data-hotel-room-nights-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${roomYearTotal}</strong></span></span>
+        <span class="hotel-nights-kpi"><i data-lucide="users-round" aria-hidden="true"></i><span>Нощувки гости<strong data-hotel-nights-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${guestYearTotal}</strong></span></span>
+        <span class="hotel-nights-kpi revenue"><i data-lucide="coins" aria-hidden="true"></i><span>Приходи<strong data-hotel-revenue-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${revenueYearTotal}</strong></span></span>
+        <span class="hotel-nights-kpi"><i data-lucide="user-round" aria-hidden="true"></i><span>ADR на човек<strong data-hotel-person-adr-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${personAdrYear}</strong></span></span>
+        <span class="hotel-nights-kpi"><i data-lucide="door-open" aria-hidden="true"></i><span>ADR на стая<strong data-hotel-room-adr-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${roomAdrYear}</strong></span></span>
+    </div>
+    <div class="hotel-pickup-summary" data-hotel-pickup-summary="${escapeAttr(selected.id)}">
+      ${hotelNightsPickupSummary(selected,hotelNightsYear)}
+    </div>
+    <div class="hotel-nights-summary">
         <span class="hotel-nights-pill">Таргет нощувки: <span data-hotel-room-target-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${targetYearTotal}</span></span>
         <span class="hotel-nights-pill target-progress">Разлика нощувки: ${hotelTargetProgressMarkup(roomYearValue,targetYearValue,formatHotelNightsNumber,`data-hotel-room-target-remaining-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}"`)}</span>
         <span class="hotel-nights-pill">Таргет приходи: <span data-hotel-revenue-target-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${revenueTargetYearTotal}</span></span>
-        <span class="hotel-nights-pill">Приходи: <span data-hotel-revenue-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${revenueYearTotal}</span></span>
         <span class="hotel-nights-pill target-progress year-revenue-difference">${hotelNightsYear}-${previousNightsYear} приходи: ${hotelYearDifferenceMarkup(revenueYearValue,revenuePreviousYearValue,formatHotelRevenue,`data-hotel-revenue-difference-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}"`)}</span>
         <span class="hotel-nights-pill target-progress">Разлика приходи: ${hotelTargetProgressMarkup(revenueYearValue,revenueTargetYearValue,formatHotelRevenue,`data-hotel-revenue-target-remaining-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}"`)}</span>
-        <span class="hotel-nights-pill">ADR на човек: <span data-hotel-person-adr-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${personAdrYear}</span></span>
-        <span class="hotel-nights-pill">ADR на стая: <span data-hotel-room-adr-total="${escapeAttr(selected.id)}" data-year="${hotelNightsYear}">${roomAdrYear}</span></span>
-      </div>
     </div>
     <div class="hotel-nights-table">
-      <div class="hotel-nights-table-head"><div><div class="hotel-nights-table-title">Месечно сравнение</div><div class="hotel-nights-table-note">Всички показатели са събрани по месеци. Натисни месец, за да попълниш стойностите към дата.</div></div></div>
+      <div class="hotel-nights-table-head"><div class="hotel-nights-table-title">Месечно сравнение</div><div class="hotel-nights-table-note">Pickup · спрямо предишната справка</div></div>
       <div class="hotel-nights-grid combined-grid">${monthCards}</div>
     </div>
     <div class="hotel-nights-help">За месечен резултат се използва стойността от последната попълнена дата в месеца, а не сборът на дневните записи.</div>
@@ -7212,6 +7294,7 @@ function renderHotelNights(){
   if(hotelNightsDialog&&hotelNightsDialog.hotelId===selected.id)updateHotelNightsMonthUI(selected,hotelNightsDialog.year,hotelNightsDialog.month);
   scrollHotelNightsDialogToActiveDate();
   applyAllSectionThemes();
+  window.lucide?.createIcons({root:wrap});
 }
 
 function normalizeContracts(contracts){
