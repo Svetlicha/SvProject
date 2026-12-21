@@ -4463,3 +4463,44 @@
   .section-json-save-btn{padding:6px 8px;font-size:11px}
   .sidebar-edge-toggle{width:18px!important;height:36px!important;font-size:11px!important}
 }
+
+.hotel-nights-panel{--pickup-gold:#805a17;--pickup-soft:#fbf2da;--nights-ink:#17243b;--nights-border:#dce4ef;font-variant-numeric:tabular-nums}
+.hotel-nights-panel .hotel-nights-yearbar{background:#142440;color:#fff;border:0;border-radius:8px;margin:0;padding:12px 14px}
+.hotel-nights-panel .hotel-nights-yearbar h3{display:flex;align-items:center;gap:8px;margin:0;font-size:20px}
+.hotel-nights-panel .hotel-nights-yearbar strong{color:inherit}
+.hotel-nights-yearbar h3 svg,.hotel-nights-kpi svg,.hotel-nights-month-title svg{width:20px;height:20px;flex:none;color:#a67828}
+.hotel-nights-yearbar h3 svg,.hotel-nights-kpi.revenue svg{color:#f2ca78}
+.hotel-nights-year-actions button{display:inline-flex;align-items:center;gap:5px}
+.hotel-nights-year-actions svg{width:15px;height:15px}
+.hotel-nights-screenshot-btn{min-width:34px;min-height:31px;justify-content:center}
+.hotel-nights-panel .hotel-nights-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px;padding:4px 6px 0;border-bottom:1px solid var(--nights-border);background:#fff}
+.hotel-nights-panel .hotel-nights-tab{width:auto;min-width:0;max-width:100%;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--nights-ink);box-shadow:none;background:#fff}
+.hotel-nights-panel .hotel-nights-tab.active{border-bottom-color:#b58a3d;background:#fbf7ee}
+.hotel-nights-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:8px}
+.hotel-nights-kpi{display:flex;align-items:center;gap:8px;padding:10px;background:#fff;border:1px solid var(--nights-border);border-radius:8px;color:var(--nights-ink);font-size:11px;font-weight:700}
+.hotel-nights-kpi strong{display:block;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+.hotel-nights-kpi.revenue{background:#142440;border-color:#142440;color:#fff}
+.hotel-pickup-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));gap:8px;margin:10px 0;padding:10px;background:var(--pickup-soft);border-block:1px solid #e6d5aa;color:var(--nights-ink)}
+.hotel-pickup-total,.hotel-pickup-heading{display:grid;align-content:center;gap:2px;min-width:0;font-size:11px}
+.hotel-pickup-heading strong{font-size:14px;color:var(--pickup-gold)}
+.hotel-pickup-total strong{font-size:16px}
+.hotel-pickup-total small,.hotel-pickup-heading small,.hotel-pickup-dates{font-size:10px;color:#625640}
+.hotel-pickup-positive{color:#126b46!important}
+.hotel-pickup-negative{color:#a12735!important}
+.hotel-pickup-empty,.hotel-pickup-even{color:#546174!important}
+.hotel-nights-panel .hotel-nights-summary{margin:8px 0 12px}
+.hotel-nights-panel .hotel-nights-pill{width:auto;max-width:100%;border-radius:6px;white-space:normal;overflow:visible}
+.hotel-nights-panel .hotel-nights-table{padding:0;background:transparent;border:0}
+.hotel-nights-panel .hotel-nights-grid.combined-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr))}
+.hotel-nights-panel .hotel-nights-month.combined{border:1px solid var(--nights-border);border-radius:8px;background:#fff;padding:6px 8px;box-shadow:0 2px 6px #17243b12;min-width:0}
+.hotel-nights-panel .hotel-nights-month-name{min-height:0;padding:0 0 4px;flex-wrap:wrap;justify-content:space-between;align-items:center;background:transparent;border:0;color:var(--nights-ink)}
+.hotel-nights-month-title{display:inline-flex;align-items:center;gap:6px}
+.hotel-nights-panel .hotel-nights-month-dates{margin:0 0 5px}
+.hotel-nights-comparison-scroll{overflow-x:auto;scrollbar-width:thin}
+.hotel-nights-panel .hotel-nights-comparison-head,.hotel-nights-panel .hotel-nights-comparison-row{grid-template-columns:minmax(75px,1.15fr) repeat(6,minmax(55px,1fr));min-width:425px;gap:3px;padding:0;min-height:26px;align-items:stretch}
+.hotel-nights-panel .hotel-nights-comparison-row{background:#fff}
+.hotel-nights-panel .hotel-nights-comparison-scroll :is(strong,div > span){padding:4px 3px;white-space:normal;overflow-wrap:anywhere}
+.hotel-nights-panel .hotel-nights-comparison-scroll strong{font-size:11px;color:var(--nights-ink)}
+.hotel-nights-panel .hotel-nights-comparison-scroll .hotel-pickup-cell{background:var(--pickup-soft)}
+.hotel-nights-panel .hotel-nights-comparison-head .hotel-pickup-cell{background:var(--pickup-gold);color:#fff}
+.hotel-nights-panel .hotel-pickup-cell > span{padding:0;font-size:inherit}
