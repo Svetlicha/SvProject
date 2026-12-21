@@ -6,7 +6,7 @@
       'assets/section-loader.js',
       'assets/algara-prices-v26-lite-data.js',
       'assets/algara-lite-calculator.js',
-      'assets/desktop.js?v=20261221-nights-pickup-3'
+      'assets/desktop.js?v=20261221-nights-pickup-4'
     ],
     mobile: [
       'assets/section-loader.js',
