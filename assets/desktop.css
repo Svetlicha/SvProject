@@ -4485,6 +4485,15 @@
 .hotel-pickup-heading strong{font-size:14px;color:var(--pickup-gold)}
 .hotel-pickup-total strong{font-size:16px}
 .hotel-pickup-total small,.hotel-pickup-heading small,.hotel-pickup-dates{font-size:10px;color:#625640}
+.hotel-pickup-history{grid-column:1/-1;border-top:1px solid #e6d5aa;padding-top:5px}
+.hotel-pickup-history summary{width:fit-content;padding:6px 0;color:var(--pickup-gold);font-size:12px;font-weight:800;cursor:pointer}
+.hotel-pickup-history-scroll{overflow-x:auto;border:1px solid #e6d5aa;border-radius:6px;background:#fff}
+.hotel-pickup-history table{width:100%;border-collapse:collapse;font-size:12px}
+.hotel-pickup-history th,.hotel-pickup-history td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--nights-border)}
+.hotel-pickup-history thead{background:#f8fafc;color:var(--nights-ink)}
+.hotel-pickup-history th:first-child{text-align:left}
+.hotel-pickup-history tbody td{font-weight:700}
+.hotel-pickup-history tbody tr:last-child>*{border-bottom:0}
 .hotel-pickup-positive{color:#126b46!important}
 .hotel-pickup-negative{color:#a12735!important}
 .hotel-pickup-empty,.hotel-pickup-even{color:#546174!important}
