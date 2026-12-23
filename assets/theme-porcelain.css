@@ -211,9 +211,7 @@
   button:disabled { filter: none; opacity: .58; box-shadow: none !important; }
 
   body[data-sv-app] :is(#newWeekBtn, .week-item.active, .hotel-tab.active, .subsection-tab.active, .hotel-nights-tab.active, .hotel-nights-date-chip.active, .hotel-pickup-date-buttons .active),
-  body[data-sv-app] .section-toggle[aria-expanded="true"],
-  body[data-sv-app]:has(#discountsEditor:not(.hidden)) [data-quick-section="discounts"],
-  body[data-sv-app]:has(#hotelNightsPanel:not(.hidden)) [data-quick-section="nights"],
+  body[data-sv-app] .section-toggle[aria-expanded="true"]:not([data-section-glass]),
   body.embedded :is(.tabs button.active, .month-buttons button.active, .dp-day.selected),
   .hotel-nights-shot-root :is(.hotel-nights-tab.active, .hotel-nights-date-chip.active, .hotel-pickup-date-buttons .active) {
     border-color: var(--dt-glow) !important;
@@ -447,4 +445,114 @@
     header .top-nav-link { gap: 4px; }
     header .top-nav-link svg, .quick-access-row svg { width: 13px; height: 13px; }
   }
+
+  [data-section-glass="tasks"] { --sv-top: #ffeaf3; --sv-bottom: #fa9cc8; --sv-edge: #db659d; }
+  [data-section-glass="hotels"] { --sv-top: #e0fff1; --sv-bottom: #83e2b1; --sv-edge: #38af7b; }
+  [data-section-glass="roomTypes"] { --sv-top: #ffece8; --sv-bottom: #ffa69d; --sv-edge: #e07870; }
+  [data-section-glass="prices"] { --sv-top: #fff2df; --sv-bottom: #ffbb78; --sv-edge: #dc8839; }
+  [data-section-glass="discounts"] { --sv-top: #f2ffd9; --sv-bottom: #beed78; --sv-edge: #8ab844; }
+  [data-section-glass="checklist"] { --sv-top: #eef0ff; --sv-bottom: #b4beff; --sv-edge: #828edb; }
+  [data-section-glass="ultra"] { --sv-top: #dffffa; --sv-bottom: #77e4da; --sv-edge: #31b4aa; }
+  [data-section-glass="emailTxt"] { --sv-top: #f5ebff; --sv-bottom: #d7b5fb; --sv-edge: #ae82dc; }
+  [data-section-glass="advertisements"] { --sv-top: #fcebff; --sv-bottom: #e8aef6; --sv-edge: #c573d8; }
+  [data-section-glass="form"] { --sv-top: #fff8da; --sv-bottom: #ffdb7e; --sv-edge: #d3a338; }
+  [data-section-glass="nights"] { --sv-top: #e6f2ff; --sv-bottom: #91bfff; --sv-edge: #508edb; }
+  [data-section-glass="mapping"] { --sv-top: #f0f6fb; --sv-bottom: #b9cde2; --sv-edge: #819cb8; }
+  [data-section-glass="discountReservations"] { --sv-top: #fff0e7; --sv-bottom: #ffc49f; --sv-edge: #db9167; }
+  [data-section-glass="email"] { --sv-top: #e2fbff; --sv-bottom: #8ddfed; --sv-edge: #4cb3c6; }
+
+  [data-section-glass].section-glass-custom {
+    --sv-top: var(--sv-custom-top);
+    --sv-bottom: color-mix(in srgb, var(--sv-custom-bottom) 74%, var(--sv-custom-edge));
+    --sv-edge: var(--sv-custom-edge);
+  }
+
+  #appShell button[data-section-glass] {
+    --sv-fill: var(--sv-bottom);
+    --sv-ring: var(--sv-edge);
+    --sv-halo: var(--sv-selected-halo, color-mix(in srgb, var(--sv-edge) 23%, transparent));
+    background: linear-gradient(180deg, var(--sv-top), var(--sv-fill)) !important;
+    color: #14283e !important;
+    border-color: var(--sv-ring) !important;
+    box-shadow: inset 0 1px 0 #fffd, inset 0 -1px 2px var(--sv-halo), 0 2px 5px var(--sv-halo) !important;
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  #appShell button[data-section-glass] svg { color: currentColor; }
+
+  #appShell button[data-section-glass]:not(:disabled):hover {
+    --sv-halo: color-mix(in srgb, var(--sv-edge) 37%, transparent);
+    box-shadow: inset 0 1px 0 #fffe, 0 0 9px var(--sv-halo), 0 2px 6px var(--sv-halo) !important;
+    filter: none;
+  }
+
+  #appShell .section-toggle[data-section-glass][aria-expanded="true"]:not(:disabled),
+  #appShell:has(#discountsEditor:not(.hidden)) [data-quick-section="discounts"][data-section-glass]:not(:disabled),
+  #appShell:has(#hotelNightsPanel:not(.hidden)) [data-quick-section="nights"][data-section-glass]:not(:disabled) {
+    --sv-fill: color-mix(in srgb, var(--sv-bottom) 83%, var(--sv-edge));
+    --sv-ring: color-mix(in srgb, var(--sv-edge) 78%, #14283e);
+    --sv-selected-halo: color-mix(in srgb, var(--sv-edge) 44%, transparent);
+  }
+
+  #appShell button[data-section-glass]:not(:disabled):active {
+    box-shadow: inset 0 2px 5px color-mix(in srgb, var(--sv-edge) 47%, transparent) !important;
+    filter: none;
+  }
+
+  #appShell button[data-section-glass]:focus-visible {
+    outline: 2px solid #14283e;
+    outline-offset: -3px;
+  }
+
+  #appShell button[data-section-glass]:disabled {
+    box-shadow: none !important;
+    filter: none;
+    transition: none;
+  }
+
+  #appShell #newWeekBtn {
+    background: linear-gradient(180deg, #236bc6, #124ba8) !important;
+    color: #fff !important;
+    border-color: #124ba8 !important;
+    box-shadow: inset 0 1px 1px #ffffff57, 0 2px 7px #236bc647 !important;
+  }
+  #appShell #newWeekBtn svg { color: currentColor; }
+
+  #appShell :is(#saveGoogleSyncBtn, [data-section-save]) {
+    background: linear-gradient(180deg, #ebfff2, #a6eac1) !important;
+    color: #124b32 !important;
+    border-color: #71b994 !important;
+  }
+  #appShell .cancel-changes-btn {
+    background: linear-gradient(180deg, #fff, #e7edf5) !important;
+    color: #14283e !important;
+    border-color: #b9c5d5 !important;
+    box-shadow: var(--dt-inset) !important;
+  }
+  #appShell :is(#newWeekBtn, [data-section-save], #saveGoogleSyncBtn, .cancel-changes-btn):disabled {
+    box-shadow: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #appShell button[data-section-glass] { transition: none; }
+  }
+
+  .hotel-pickup-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  dialog.hotel-pickup-editor {
+    width: min(620px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    height: fit-content;
+    margin: auto;
+    padding: 14px;
+    border-radius: 8px;
+    overflow: auto;
+  }
+  dialog.hotel-pickup-editor:not([open]) { display: none; }
+  .hotel-pickup-editor::backdrop { background: #10243d55; }
+  .hotel-pickup-edit-date { display: grid; gap: 4px; max-width: 180px; margin-block: 10px; }
+  .hotel-pickup-edit-table { overflow-x: auto; }
+  .hotel-pickup-edit-table table { min-width: 0; table-layout: fixed; }
+  .hotel-pickup-edit-table :is(th, td) { padding: 5px; overflow-wrap: anywhere; }
+  .hotel-pickup-edit-table input { padding: 6px; font-size: 13px; }
+  .hotel-pickup-edit-error { color: var(--dt-error); }
+  .hotel-pickup-edit-error:empty { display: none; }
 }
