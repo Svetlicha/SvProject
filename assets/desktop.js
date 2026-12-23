@@ -4,9 +4,10 @@ const OLD_KEYS=['hotel_discount_history_v201','hotel_discount_history_v200','hot
 const GOOGLE_SYNC_URL_KEY='hotel_discount_history_google_script_url_v202';
 const GOOGLE_SYNC_APP_VERSION='v202';
 const SECTION_THEME_KEY='hotel_discount_history_section_theme';
-const SECTION_THEME_VALUES=['blue','royal','navy','sky','cyan','aqua','teal','turquoise','mint','green','emerald','forest','olive','lime','yellow','cream','amber','gold','orange','peach','coral','red','salmon','rose','pink','magenta','fuchsia','purple','violet','lavender','lilac','plum','indigo','brown','coffee','sand','slate','gray','graphite'];
+const SECTION_THEME_VALUES=['blue','custom-blue','royal','navy','sky','cyan','aqua','teal','turquoise','mint','green','emerald','forest','olive','lime','yellow','cream','amber','gold','orange','peach','coral','red','salmon','rose','pink','magenta','fuchsia','purple','violet','lavender','lilac','plum','indigo','brown','coffee','sand','slate','gray','graphite'];
 const SECTION_THEME_LABELS={
-  blue:'Синьо',
+  blue:'По подразбиране',
+  'custom-blue':'Синьо',
   royal:'Кралско синьо',
   navy:'Тъмносиньо',
   sky:'Небесно',
@@ -88,6 +89,7 @@ const SECTION_THEME_PALETTES={
   graphite:{bg:'#f7f7f8',soft:'#eceef1',mid:'#d4d7dd',border:'#9ca3af',text:'#111827',accent:'#374151'}
 };
 const SECTION_THEMES_KEY='hotel_discount_history_section_themes_v202';
+SECTION_THEME_PALETTES['custom-blue']=SECTION_THEME_PALETTES.blue;
 const SECTION_THEME_SECTIONS=[
   {key:'tasks',label:'Задачи',buttonId:'toggleTasksBtn',quick:'tasks'},
   {key:'hotels',label:'Хотели',buttonId:'toggleHotelsBtn',quick:'hotels'},
@@ -101,10 +103,10 @@ const SECTION_THEME_SECTIONS=[
   {key:'emailTxt',label:'Email TXT',buttonId:'toggleEmailTxtBtn',quick:'emailTxt'},
   {key:'advertisements',label:'Реклами',buttonId:'toggleAdvertisementsBtn',quick:'advertisements'},
   {key:'form',label:'Форма',buttonId:'toggleWorkFormBtn',quick:'form'},
-  {key:'nights',label:'Нощувки',selector:'#hotelNightsSection',quick:'nights'},
-  {key:'mapping',label:'Мапинг',selector:'#toMappingsPanel',quick:'mapping'},
+  {key:'nights',label:'Нощувки',selector:'#hotelNightsSection',toggleId:'toggleHotelNightsBtn',quick:'nights'},
+  {key:'mapping',label:'Мапинг',selector:'#toMappingsPanel',toggleId:'toggleToMappingsBtn',quick:'mapping'},
   {key:'discountReservations',label:'Резервации с отстъпки',buttonId:'toggleDiscountReservationsBtn',quick:'discountReservations'},
-  {key:'email',label:'Таблица с имейли',selector:'#emailSection',quick:'email'}
+  {key:'email',label:'Таблица с имейли',selector:'#emailSection',toggleId:'toggleEmailTableBtn',quick:'email'}
 ];
 const QUICK_ACCESS_DEFAULT_ORDER=['tasks','hotels','roomTypes','prices','discounts','checklist','ultra','emailTxt','advertisements','form','nights','mapping','discountReservations','email'];
 const QUICK_ACCESS_ORDER_VERSION='20260630_sections_v1';
@@ -1404,7 +1406,16 @@ function colorQuickAccessButton(section,theme){
     btn.style.borderColor=palette.border;
     btn.style.color=palette.text;
     btn.style.setProperty('--dt-color-accent',palette.accent);
+    colorSectionGlassButton(btn,quick,theme,palette);
   });
+}
+function colorSectionGlassButton(button,key,theme,palette){
+  if(!button||!QUICK_ACCESS_DEFAULT_ORDER.includes(key))return;
+  button.dataset.sectionGlass=key;
+  button.classList.toggle('section-glass-custom',theme!=='blue');
+  button.style.setProperty('--sv-custom-top',palette.soft);
+  button.style.setProperty('--sv-custom-bottom',palette.mid);
+  button.style.setProperty('--sv-custom-edge',palette.accent);
 }
 function persistSectionThemes(themes){
   const normalized=normalizeSectionThemes(themes);
@@ -1425,6 +1436,7 @@ applyCancellationPresetMigration();
       setThemeVarsOnElement(target,palette);
     });
     colorQuickAccessButton(section,theme);
+    colorSectionGlassButton(document.getElementById(section.toggleId||section.buttonId),section.quick||section.key,theme,palette);
   });
   document.querySelectorAll('#sectionColorsPanel [data-section-theme-key]').forEach(btn=>{
     const active=(state.sectionThemes[btn.dataset.sectionThemeKey]||'blue')===btn.dataset.sectionTheme;
@@ -6668,7 +6680,7 @@ function hotelNightsPickupValue(pair,key){
   const metric=HOTEL_NIGHTS_PICKUP_METRICS.find(metric=>metric.key===key);
   return hotelNightsPickupChange(hotelNightsPickupValues(pair,metric),metric);
 }
-function hotelNightsPickupHistory(hotel,year){
+function hotelNightsReportsByDate(hotel,year){
   const reports=new Map();
   for(const metric of ['room','guest','revenue']){
     for(const [key,value] of Object.entries(hotelMetricDailyData(hotel,metric))){
@@ -6681,6 +6693,10 @@ function hotelNightsPickupHistory(hotel,year){
       months.get(month)[metric]=parseHotelMetricNumber(value);
     }
   }
+  return reports;
+}
+function hotelNightsPickupHistory(hotel,year){
+  const reports=hotelNightsReportsByDate(hotel,year);
   const dates=[...reports.keys()].sort();
   return dates.map((date,index)=>{
     const previousDate=dates[index-1];
@@ -6735,8 +6751,117 @@ function hotelNightsPickupSummary(hotel,year,historyOpen=false){
       <tbody>${rows}</tbody>
     </table></div>
   </details>`:'';
+  const actions=selected?`<div class="hotel-pickup-actions no-print">
+    <button class="small" type="button" data-edit-hotel-pickup="${escapeAttr(selected.date)}">Редактирай</button>
+    <button class="small danger" type="button" data-delete-hotel-pickup="${escapeAttr(selected.date)}">Изтрий</button>
+  </div>`:'';
   return `<div class="hotel-pickup-heading"><strong>Общ Pickup</strong><small>${dates}</small>
-    <small>${selected?.monthCount||0} сравними месеца</small></div>${metrics}${dateButtons}${historyMenu}`;
+    <small>${selected?.monthCount||0} сравними месеца</small></div>${metrics}${dateButtons}${actions}${historyMenu}`;
+}
+function applyHotelNightsPickupChanges(week,hotel,year,oldDate,newDate,months){
+  let changed=false;
+  for(const [month,values] of months){
+    const oldKey=hotelNightsRecordKeyForDate(year,month,oldDate);
+    const newKey=newDate?hotelNightsRecordKeyForDate(year,month,newDate):'';
+    for(const metric of ['room','guest','revenue']){
+      const daily=hotelMetricDailyData(hotel,metric);
+      const before=String(daily[oldKey]??'');
+      const after=newDate?values[metric]:'';
+      if((!before&&!after)||(oldKey===newKey&&before===after))continue;
+      delete daily[oldKey];
+      if(after!=='')daily[newKey]=after;
+      refreshHotelMetricMonthFromDaily(hotel,metric,year,month);
+      changed=true;
+    }
+    const previewKey=hotelNightsPreviewMapKey(hotel.id,year,month);
+    if(hotelNightsPreviewDates.get(previewKey)===oldKey){
+      setHotelNightsPreviewRecord(hotel.id,year,month,newKey);
+    }
+  }
+  if(!changed)return;
+  const latestDate=newDate?[...hotelNightsReportsByDate(hotel,year).keys()].sort().at(-1):'';
+  setHotelNightsPreviewRecord(hotel.id,year,'pickup',newDate===latestDate?'':newDate);
+  touchWeek(week);
+  syncHotelNightsAnalyticsAcrossWeeks(week,hotel.id);
+  updateHotelNightsTotalsUI(hotel.id);
+  renderHotelNights();
+  scheduleSilentStateSave();
+  document.querySelector('[data-hotel-pickup-date][aria-pressed="true"]')?.focus({preventScroll:true});
+}
+function deleteHotelNightsPickupReport(week,hotel,year,date){
+  const report=hotelNightsReportsByDate(hotel,year).get(date);
+  if(!report?.size)return;
+  const count=report.size;
+  const monthLabel=count===1?'1 месец':`${count} месеца`;
+  if(!confirm(`Да изтрия ли справката от ${formatHotelNightsImportDate(date)} за ${hotel.name||'избрания хотел'} (${year}, ${monthLabel})? Ще се изтрият стаите, гостите и приходите за тази дата само за тази година и хотел.`))return;
+  applyHotelNightsPickupChanges(week,hotel,year,date,'',new Map([...report.keys()].map(month=>[Number(month.slice(5)),null])));
+}
+function openHotelNightsPickupEditor(week,hotel,year,date){
+  const reports=hotelNightsReportsByDate(hotel,year);
+  const report=reports.get(date);
+  if(!report?.size)return;
+  const metrics=[['room','Стаи'],['guest','Гости'],['revenue','Приходи']];
+  const rows=[...report.keys()].sort().map(key=>{
+    const month=Number(key.slice(5));
+    const recordKey=hotelNightsRecordKeyForDate(year,month,date);
+    return `<tr data-pickup-edit-month="${month}"><th scope="row">${monthNames[month-1]}</th>
+      ${metrics.map(([metric,label])=>`<td><input type="text" inputmode="decimal" data-pickup-metric="${metric}" aria-label="${label} · ${monthNames[month-1]}" value="${escapeAttr(String(hotelMetricDailyData(hotel,metric)[recordKey]??''))}" /></td>`).join('')}</tr>`;
+  }).join('');
+  const dialog=document.createElement('dialog');
+  dialog.className='hotel-nights-dialog hotel-pickup-editor';
+  dialog.setAttribute('aria-labelledby','hotelPickupEditorTitle');
+  dialog.innerHTML=`<form>
+    <div class="hotel-nights-dialog-head">
+      <div><strong id="hotelPickupEditorTitle">Редакция на справка</strong><span>${escapeHtml(hotel.name||'Избран хотел')} · ${year}</span></div>
+      <button class="icon-btn" type="button" data-close-pickup-editor aria-label="Затвори">×</button>
+    </div>
+    <label class="hotel-pickup-edit-date">Дата на справката <input type="date" name="reportDate" value="${escapeAttr(date)}" required autofocus /></label>
+    <div class="hotel-pickup-edit-table"><table>
+      <thead><tr><th scope="col">Месец</th>${metrics.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="hotel-pickup-edit-error" role="alert"></p>
+    <div class="button-row"><button type="submit" class="primary">Запази</button><button type="button" class="cancel-changes-btn" data-close-pickup-editor>Откажи</button></div>
+  </form>`;
+  const form=dialog.querySelector('form');
+  const error=dialog.querySelector('[role="alert"]');
+  const dateInput=form.elements.reportDate;
+  dialog.querySelectorAll('[data-close-pickup-editor]').forEach(button=>button.onclick=()=>dialog.close());
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  form.addEventListener('input',()=>{error.textContent='';});
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const newDate=dateInput.value;
+    if(getActiveWeek()!==week){error.textContent='Седмицата е сменена. Отвори справката отново.';return;}
+    if(!hotelNightsValidDate(newDate)){error.textContent='Избери валидна дата.';return;}
+    if(newDate!==date&&hotelNightsReportsByDate(hotel,year).has(newDate)){
+      error.textContent='На тази дата вече има справка за този хотел и година.';
+      dateInput.focus();
+      return;
+    }
+    const months=new Map();
+    for(const row of form.querySelectorAll('[data-pickup-edit-month]')){
+      const values={};
+      for(const input of row.querySelectorAll('[data-pickup-metric]')){
+        const value=input.value.replace(/\s/g,'').replace(',','.');
+        if(value&&(!/^\d+(?:\.\d+)?$/.test(value)||!Number.isFinite(Number(value)))){
+          error.textContent='Въведи валидна неотрицателна стойност.';
+          input.focus();
+          return;
+        }
+        values[input.dataset.pickupMetric]=value;
+      }
+      months.set(Number(row.dataset.pickupEditMonth),values);
+    }
+    if(![...months.values()].some(values=>Object.values(values).some(Boolean))){
+      error.textContent='За премахване на цялата справка използвай „Изтрий“.';
+      return;
+    }
+    dialog.close();
+    applyHotelNightsPickupChanges(week,hotel,year,date,newDate,months);
+  });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 function hotelNightsMonthCard(hotel,month,label){
   const year=hotelNightsYear,previousYear=year-1;
@@ -7065,7 +7190,7 @@ async function downloadHotelNightsScreenshot(button){
     const clone=section.cloneNode(true);
     copyHotelNightsScreenshotTheme(section,clone);
     clone.style.fontFamily=getComputedStyle(section).fontFamily||'Arial, Helvetica, sans-serif';
-    clone.querySelectorAll('.hotel-nights-screenshot-btn,.hotel-nights-dialog-backdrop').forEach(el=>el.remove());
+    clone.querySelectorAll('.hotel-nights-screenshot-btn,.hotel-nights-dialog-backdrop,.hotel-pickup-actions').forEach(el=>el.remove());
     clone.style.width=width+'px';
     clone.style.margin='0';
     clone.style.boxSizing='border-box';
@@ -7284,6 +7409,10 @@ function renderHotelNights(){
   wrap.querySelectorAll('[data-select-hotel-nights]').forEach(btn=>btn.addEventListener('click',()=>selectHotelNightsHotel(btn.dataset.selectHotelNights)));
   const pickup=wrap.querySelector('[data-hotel-pickup-summary]');
   pickup.addEventListener('click',event=>{
+    const edit=event.target.closest('[data-edit-hotel-pickup]');
+    if(edit){openHotelNightsPickupEditor(getActiveWeek(),selected,hotelNightsYear,edit.dataset.editHotelPickup);return;}
+    const remove=event.target.closest('[data-delete-hotel-pickup]');
+    if(remove){deleteHotelNightsPickupReport(getActiveWeek(),selected,hotelNightsYear,remove.dataset.deleteHotelPickup);return;}
     const button=event.target.closest('[data-hotel-pickup-date]');
     if(!button)return;
     const date=button.dataset.hotelPickupDate;
