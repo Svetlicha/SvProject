@@ -106,7 +106,7 @@ const SECTION_THEME_SECTIONS=[
   {key:'discountReservations',label:'Резервации с отстъпки',buttonId:'toggleDiscountReservationsBtn',quick:'discountReservations'},
   {key:'email',label:'Таблица с имейли',selector:'#emailSection',quick:'email'}
 ];
-const QUICK_ACCESS_DEFAULT_ORDER=['tasks','hotels','roomTypes','prices','discounts','checklist','contracts','cancellations','ultra','emailTxt','advertisements','form','nights','mapping','discountReservations','email'];
+const QUICK_ACCESS_DEFAULT_ORDER=['tasks','hotels','roomTypes','prices','discounts','checklist','ultra','emailTxt','advertisements','form','nights','mapping','discountReservations','email'];
 const QUICK_ACCESS_ORDER_VERSION='20260630_sections_v1';
 const SECTION_PAGE_ORDER=['tasks','hotels','roomTypes','prices','discounts','checklist','contracts','cancellations','ultra','emailTxt','advertisements','form','discountReservations'];
 const QUICK_ACCESS_ORDER_KEY='hotel_discount_history_quick_access_order_v202';
@@ -1431,7 +1431,7 @@ function renderSectionThemeControls(){
   const list=document.getElementById('sectionColorsList');
   if(!list)return;
   const themes=normalizeSectionThemes((typeof state!=='undefined'&&state&&state.sectionThemes)||getStoredSectionThemes()||{});
-  list.innerHTML=SECTION_THEME_SECTIONS.map(section=>{
+  list.innerHTML=SECTION_THEME_SECTIONS.filter(section=>QUICK_ACCESS_DEFAULT_ORDER.includes(section.quick)).map(section=>{
     const selectedValue=themes[section.key]||'blue';
     const selectedPalette=SECTION_THEME_PALETTES[selectedValue]||SECTION_THEME_PALETTES.blue;
     const selectedLabel=SECTION_THEME_LABELS[selectedValue]||selectedValue;
