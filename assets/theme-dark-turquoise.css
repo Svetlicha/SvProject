@@ -1,0 +1,445 @@
+@media screen {
+  :root,
+  .hotel-nights-shot-root {
+    color-scheme: dark;
+    --dt-bg: #03151d;
+    --dt-sidebar: #041c25;
+    --dt-surface: #05232d;
+    --dt-raised: #0a303b;
+    --dt-field: #041c25;
+    --dt-line: #23515b;
+    --dt-edge: #328592;
+    --dt-text: #f2f7fa;
+    --dt-muted: #a9c3cc;
+    --dt-gold: #ffd77a;
+    --dt-glow: #73fff0;
+    --dt-ok: #65efaf;
+    --dt-warn: #ffbe55;
+    --dt-error: #ff8798;
+    --dt-font: Inter, "Segoe UI", Arial, sans-serif;
+    --dt-panel: linear-gradient(150deg, #0a303b, #061f28 70%);
+    --dt-glass: linear-gradient(180deg, #103b46, #07252f 65%, #0a2b35);
+    --dt-active: linear-gradient(180deg, #087e78, #064641 54%, #07534e);
+    --dt-emerald: linear-gradient(180deg, #155848, #08382f);
+    --dt-inset: inset 0 1px 2px #b4faf020;
+    --dt-halo: inset 0 1px 5px #b4faf065, inset 0 -2px 6px #00e8d044, 0 0 14px #00e8d040;
+    --dt-shadow: 0 12px 30px #0005, var(--dt-inset);
+    --bg: var(--dt-bg);
+    --panel: var(--dt-surface);
+    --text: var(--dt-text);
+    --muted: var(--dt-muted);
+    --line: var(--dt-line);
+    --accent: #00c6b5;
+    --soft: var(--dt-raised);
+    --drag: #104c54;
+    --ok: var(--dt-ok);
+    --danger: var(--dt-error);
+    --shadow: var(--dt-shadow);
+    --radius: 14px;
+  }
+
+  body,
+  body.sv-auth-pending {
+    font-family: var(--dt-font);
+    color: var(--dt-text);
+    background: linear-gradient(135deg, #092a34, var(--dt-bg) 46%, #06222b);
+  }
+
+  body[data-sv-app] {
+    scrollbar-color: var(--dt-edge) var(--dt-bg);
+  }
+
+  body[data-sv-app] header {
+    padding-block: 10px;
+    background: #041c25f5;
+    border-color: var(--dt-edge);
+    box-shadow: 0 4px 16px #0005;
+  }
+
+  .sv-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-inline-end: auto;
+  }
+
+  .sv-brand-mark {
+    border-inline-end: 1px solid #ffd77a73;
+    padding-inline-end: 12px;
+    color: var(--dt-gold);
+    font: 30px/1 Georgia, serif;
+  }
+
+  header .sv-logout-button { margin-left: 0; }
+  header .top-nav-link { gap: 7px; }
+
+  .top-nav-link svg,
+  #newWeekBtn svg,
+  #exportBtn svg,
+  .file-label[for="importInput"] svg,
+  .quick-access-row svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--dt-glow);
+    vertical-align: middle;
+  }
+
+  .main.card {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  @media (min-width: 951px) {
+    .sidebar.card { top: 58px !important; height: calc(100dvh - 58px) !important; border-radius: 0; }
+    .layout { padding-top: 0; }
+  }
+
+  .sidebar.card {
+    background: linear-gradient(170deg, var(--dt-sidebar), #062b34);
+    border-color: var(--dt-line);
+    box-shadow: inset -1px 0 #73fff011;
+  }
+
+  #newWeekBtn,
+  #exportBtn,
+  .file-label[for="importInput"],
+  .quick-access-row [data-quick-section] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  #newWeekBtn { min-height: 44px; }
+  #searchInput { border-color: var(--dt-edge); }
+  .sidebar .year-title { color: var(--dt-gold); font-size: 15px; }
+  .month-toggle .month-count, .week-item .meta { color: var(--dt-muted); }
+  .month-weeks { border-color: var(--dt-line); }
+
+  .week-item .title::before {
+    content: "";
+    display: inline-block;
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline-end: 8px;
+    border: 1px solid var(--dt-edge);
+    border-radius: 50%;
+    vertical-align: 1px;
+  }
+
+  .week-item.active .title::before {
+    border-color: var(--dt-glow);
+    background: #00e8d0;
+    box-shadow: 0 0 8px #00e8d08c;
+  }
+
+  .sv-workspace-title { margin: 0 0 5px; font-size: 28px; line-height: 1.15; font-weight: 800; }
+  .toolbar h2 { font-size: 17px; color: var(--dt-gold); font-variant-numeric: tabular-nums; }
+  .toolbar #updatedInfo { margin-block-start: 4px; }
+
+  /* The existing section palette becomes an accent rather than a light surface. */
+  .section,
+  .hotel-nights-section,
+  .email-table-nested-panel {
+    --section-theme-bg: var(--dt-surface) !important;
+    --section-theme-soft: var(--dt-raised) !important;
+    --section-theme-mid: #10414a !important;
+    --section-theme-border: var(--dt-section-edge, var(--dt-line)) !important;
+    --section-theme-text: var(--dt-text) !important;
+    --section-theme-accent: var(--dt-glow) !important;
+  }
+
+  [data-section-theme-key][data-section-theme]:not([data-section-theme="blue"]),
+  .quick-access-row [data-section-theme]:not([data-section-theme="blue"]) {
+    --dt-section-edge: color-mix(in srgb, var(--dt-color-accent, var(--dt-edge)) 70%, var(--dt-line));
+  }
+
+  .quick-access-row {
+    background: #061f28f5;
+    border-color: var(--dt-line);
+    box-shadow: 0 6px 18px #0004;
+  }
+
+  .section {
+    background: var(--dt-panel);
+    border-color: var(--dt-section-edge, var(--dt-line));
+    border-radius: 14px;
+    box-shadow: var(--dt-inset);
+  }
+
+  .section-title h3, .section-title h4 { color: var(--dt-text); }
+  .section-title p { color: var(--dt-muted); line-height: 1.4; }
+
+  /* Legacy components have inline colors and high-specificity light palette rules. */
+  :is(button, .file-label, .top-nav-link):not(.section-color-choice) {
+    color: var(--dt-text);
+    background: var(--dt-glass);
+    border: 1px solid var(--dt-line);
+    box-shadow: var(--dt-inset);
+  }
+
+  body[data-sv-app] :is(.quick-access-row [data-quick-section], .sidebar-edge-toggle, .top-nav-link, .section-toggle, .hotel-tab, .subsection-tab, .month-toggle, .date-picker-nav, .hotel-nights-date-chip, .hotel-nights-history-toggle, .nights-import-date, .hotel-nights-screenshot-btn, .hotel-nights-tab, .phone-zoom button, #weekOptionsBtn, #sectionColorsToggle) {
+    color: var(--dt-text) !important;
+    background: var(--dt-glass) !important;
+    border-color: var(--dt-section-edge, var(--dt-edge)) !important;
+    box-shadow: var(--dt-inset) !important;
+  }
+
+  :is(button, .file-label, .top-nav-link):not(:disabled, .section-color-choice):hover {
+    border-color: var(--dt-glow) !important;
+    filter: brightness(1.13);
+  }
+
+  :is(button, .file-label, .top-nav-link):not(:disabled, .section-color-choice):active {
+    filter: brightness(.92);
+  }
+
+  :is(button, a, summary, input, textarea, select):focus-visible {
+    outline: 2px solid var(--dt-glow);
+    outline-offset: 2px;
+  }
+
+  button:disabled { filter: none; opacity: .58; box-shadow: none !important; }
+
+  body[data-sv-app] :is(#newWeekBtn, .week-item.active, .hotel-tab.active, .subsection-tab.active, .hotel-nights-tab.active, .hotel-nights-date-chip.active, .hotel-pickup-date-buttons .active),
+  body[data-sv-app] .section-toggle[aria-expanded="true"],
+  body[data-sv-app]:has(#discountsEditor:not(.hidden)) [data-quick-section="discounts"],
+  body[data-sv-app]:has(#hotelNightsPanel:not(.hidden)) [data-quick-section="nights"],
+  body.embedded :is(.tabs button.active, .month-buttons button.active, .dp-day.selected),
+  .hotel-nights-shot-root :is(.hotel-nights-tab.active, .hotel-nights-date-chip.active, .hotel-pickup-date-buttons .active) {
+    border-color: var(--dt-glow) !important;
+    color: #fff !important;
+    background: var(--dt-active) !important;
+    box-shadow: var(--dt-halo) !important;
+  }
+
+  body :is(button.primary:not(#newWeekBtn), button.success, .sv-login-submit, .primary-btn, .discount-reservation-save) {
+    background: var(--dt-emerald) !important;
+    border-color: #3ba889 !important;
+    color: #ddfff0 !important;
+  }
+
+  body :is(#unlockDiscountsBtn, #lockDiscountsBtn, #lockDiscountsTopBtn, .discount-reservation-edit) {
+    color: var(--dt-gold) !important;
+    background: linear-gradient(#3d3524, #201e17) !important;
+    border: 1px solid #a48a4b !important;
+    box-shadow: inset 0 1px 4px #ffd77a2e;
+  }
+
+  body :is(button.danger, .danger-btn, .discount-reservation-delete) {
+    color: #ffdce2 !important;
+    background: linear-gradient(#601f32, #371724) !important;
+    border-color: #ad5367 !important;
+  }
+
+  body :is(.cancel-changes-btn, .secondary-btn) {
+    background: #192d35;
+    border-color: #536871;
+    color: var(--dt-text);
+  }
+
+  label, .section-colors-title, .section-color-row-label { color: var(--dt-muted); }
+  .section-selected-name { color: var(--dt-text); }
+  .section-color-choice.active { outline-color: var(--dt-glow) !important; }
+
+  body :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select) {
+    color: var(--dt-text);
+    background: var(--dt-field);
+    border-color: var(--dt-line);
+  }
+
+  body[data-sv-app] :is(input[data-calendar], .to-release-range-input, .discount-reservation-fields.reservation-layout-custom input, .discount-reservation-fields.reservation-layout-custom select, .discount-reservation-fields.reservation-layout-custom textarea) {
+    color: var(--dt-text) !important;
+    background: var(--dt-field) !important;
+    border-color: var(--dt-line) !important;
+  }
+
+  body :is(input, textarea, select):focus {
+    border-color: var(--dt-glow) !important;
+    outline-color: var(--dt-glow);
+  }
+
+  body :is(input, textarea)::placeholder { color: var(--dt-muted); opacity: .8; }
+  body :is(input, textarea, select):disabled { color: var(--dt-muted) !important; }
+  input:is([type="radio"], [type="checkbox"], [type="range"]) { accent-color: #28ead1 !important; }
+  .discount-lock-check-item input:checked { filter: drop-shadow(0 0 4px #00e8d05c); }
+
+  body[data-sv-app] :is(.table-wrap, .week-options-menu, .section-colors-panel, .google-backups-panel, .date-picker, .calendar-popover, .discount-lock-view, .discount-lock-checklist, .discount-text-export, .work-form-embed-panel, .work-form-frame, .phone-zoom, .hotel-nights-dialog, .nights-import-dialog, .discount-reservation-card) {
+    background: var(--dt-surface) !important;
+    border-color: var(--dt-line) !important;
+    color: var(--dt-text);
+  }
+
+  body[data-sv-app] :is(.week-options-menu, .section-colors-panel, .date-picker, .calendar-popover, .nights-import-dialog, .hotel-nights-dialog) {
+    background: var(--dt-raised) !important;
+    box-shadow: var(--dt-shadow);
+  }
+
+  body[data-sv-app] table { font-variant-numeric: tabular-nums; }
+  body[data-sv-app] table :is(th, td) { border-color: var(--dt-line); }
+  body[data-sv-app] table thead th { background: #10414a; color: var(--dt-text); }
+  body[data-sv-app] table tbody tr:nth-child(even) { background: #73fff008; }
+  body[data-sv-app] table tbody tr:hover { background: #73fff013; }
+
+  body[data-sv-app] :is(.cloud-sync, .google-backup-row, .notice, .status-box, .date-picker-month, .date-picker-month-title, .date-picker-day.other-month, .discount-lock-check-item, .discount-badge-number, .hotel-nights-table-head, .discount-reservations-toolbar, .discount-reservation-entry, .discount-reservations-settings, .section-color-row) {
+    background: var(--dt-field);
+    border-color: var(--dt-line);
+    color: var(--dt-text);
+  }
+
+  .notice { color: var(--dt-muted) !important; }
+  body[data-sv-app] .cloud-sync { background: var(--dt-field) !important; border-color: var(--dt-line) !important; }
+  body[data-sv-app] .cloud-sync-title h3 { color: var(--dt-gold); }
+  :is(.google-backups-head strong, .google-backup-info strong, .google-backup-info span, .hotel-tab .hotel-operation, .hotel-tab.active .hotel-operation) { color: var(--dt-muted); }
+  body[data-sv-app] :is(
+    .task-add-row, .task-notes-card, .task-notes-toolbar, .task-item, .task-search-panel, .task-calendar,
+    .hotel-detail-panel, .prices-panel, .ultra-panel, .ultra-toolbar, .ultra-info-box,
+    .checklist-panel, .checklist-panel-title, .checklist-item, .email-table-toolbar, .email-table-editor,
+    .email-txt-sidebar, .email-txt-toolbar, .email-txt-panel, .email-txt-box, .email-txt-empty,
+    .to-mappings-panel, .to-mapping-hotel-tabs, .to-mapping-operator-tabs, .to-mapping-active-panel,
+    .to-mapping-operator-panel, .to-mapping-locked-hotel, .to-mapping-card,
+    .advertisements-panel, .advertisements-form, .advertisement-button-group, .advertisement-item,
+    .discount-reservation-card.editing
+  ) {
+    background: var(--dt-surface) !important;
+    border-color: var(--dt-line) !important;
+    color: var(--dt-text);
+  }
+  body[data-sv-app] :is(.task-notes-box, .email-txt-box, .ultra-info-box) { background: var(--dt-field) !important; color: var(--dt-text); }
+  body[data-sv-app] :is(.task-notes-head h4, .email-txt-sidebar h4, .email-txt-panel h4, .advertisements-panel-head h4, .to-mappings-head h4) { color: var(--dt-gold); }
+  body[data-sv-app] :is(.drag-mark, .advertisements-summary, .checklist-count, .to-mapping-tab-label) { color: var(--dt-muted); }
+  body[data-sv-app] :is(.task-calendar-day, .advertisement-hotel-btn:not(.is-expiring), .email-txt-template-tab, .checklist-hotel-btn, .to-mapping-hotel-tab, .to-mapping-operator-tab) {
+    background: var(--dt-glass);
+    border-color: var(--dt-line);
+    color: var(--dt-text);
+  }
+  body[data-sv-app] :is(.task-calendar-day.selected, .advertisement-hotel-btn.active:not(.is-expiring), .email-txt-template-tab.active, .checklist-hotel-btn.active, .to-mapping-hotel-tab.active, .to-mapping-operator-tab.active) {
+    background: var(--dt-active);
+    border-color: var(--dt-glow);
+    color: var(--dt-text);
+  }
+  .discount-lock-check-item.done {
+    background: #0e3c36;
+    color: var(--dt-text);
+    border-color: #326d57;
+  }
+  .discount-lock-checklist-head { border-color: var(--dt-line); }
+  .discount-lock-checklist-head h4, .discount-lock-view .dt-lock-title { color: var(--dt-gold); font-size: 17px; }
+  .discount-lock-checklist-head p, .date-picker-day-name, .discount-text-export-head p { color: var(--dt-muted); }
+  .discount-lock-view .dt-lock-title { margin: 0; }
+  .discount-lock-view > .button-row { margin: 0 0 14px; align-items: center; justify-content: space-between; }
+  .discount-lock-checklist-count {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: radial-gradient(closest-side, var(--dt-surface) 78%, transparent 81%), conic-gradient(#31eccf var(--dt-progress, 0%), #19515b 0);
+    color: var(--dt-text);
+  }
+
+  .locked-discount-list { gap: 0; }
+  .locked-discount-row { border-bottom: 1px solid var(--dt-line); padding-block: 7px; }
+  .locked-discount-row:nth-child(even) { background: #73fff008; }
+  .locked-discount-row:hover { background: #73fff015; }
+  .discount-badge-date { color: var(--dt-gold); background: #282d25; border-color: #68572f; }
+  .discount-badge-percent { color: var(--dt-glow); background: #0a403f; border-color: #237b74; }
+  .discount-badge-note { color: var(--dt-muted); background: var(--dt-field); border-color: var(--dt-line); }
+
+  #googleSyncStatus { color: var(--dt-muted); }
+  #googleSyncStatus.ok { background: #0c362f !important; border-color: #2e7a5f !important; color: var(--dt-ok) !important; }
+  #googleSyncStatus.warn, .date-picker-help { background: #332b1a !important; border-color: #785d2a !important; color: var(--dt-warn) !important; }
+  #googleSyncStatus.error, body input.invalid-date { background: #341a26 !important; border-color: #9a495e !important; color: var(--dt-error) !important; }
+  #supabaseLastSave { color: var(--dt-muted); }
+  .date-picker-title, .date-picker-month-title { color: var(--dt-text); }
+  .date-picker-day.range-between { background: #0d4448; border-color: #236871; color: var(--dt-text); }
+  .date-picker-day:is(.selected, .range-start, .range-end) { background: var(--dt-active); border-color: var(--dt-glow); }
+  .date-picker-night-note, .date-picker-day.range-between .date-picker-night-note { color: var(--dt-gold); }
+  .date-picker-footer { border-color: var(--dt-line); }
+  .nights-import-message, .sv-login-error { color: var(--dt-error); }
+
+  .sv-login-gate { background: linear-gradient(150deg, #0a303a, var(--dt-bg) 64%); color: var(--dt-text); font-family: var(--dt-font); }
+  .sv-login-panel { background: var(--dt-panel); border-color: var(--dt-edge); border-radius: 14px; box-shadow: var(--dt-shadow); }
+  .sv-login-mark { border: 1px solid #8a713c; background: #112d35; color: var(--dt-gold); font: 24px/1 Georgia, serif; }
+  .sv-login-field label, .sv-login-remember { color: var(--dt-muted); }
+  .sv-password-wrap .sv-password-toggle { background: transparent; border-color: transparent; color: var(--dt-glow); box-shadow: none; }
+
+  .hotel-nights-panel { --pickup-gold: var(--dt-gold); --pickup-soft: #2d2b20; --nights-ink: var(--dt-text); --nights-border: var(--dt-line); }
+  .hotel-nights-shot-root { background: var(--dt-bg) !important; color: var(--dt-text); font-family: var(--dt-font) !important; }
+  .hotel-nights-panel .hotel-nights-yearbar,
+  .hotel-nights-panel .hotel-nights-tabs,
+  .hotel-nights-panel .hotel-nights-month.combined,
+  .hotel-nights-kpi,
+  .hotel-pickup-history-scroll { background: var(--dt-surface); border-color: var(--dt-line); color: var(--dt-text); }
+  .hotel-nights-kpi.revenue { background: #0e3e39; border-color: #276354; }
+  :is(.hotel-nights-yearbar, .hotel-nights-kpi, .hotel-nights-month-title) svg { color: var(--dt-gold); }
+  .hotel-nights-panel :is(.hotel-targets-open-btn, .hotel-months-open-btn) {
+    background: var(--dt-glass) !important;
+    border-color: var(--dt-edge) !important;
+    color: var(--dt-text) !important;
+  }
+  .hotel-nights-panel .hotel-targets-open-btn { color: var(--dt-gold) !important; }
+  .hotel-nights-table-note { color: var(--dt-muted); }
+  .hotel-nights-panel .hotel-nights-comparison-head, .hotel-pickup-history thead { background: #10414a; color: var(--dt-text); border-color: var(--dt-line); }
+  .hotel-nights-panel .hotel-nights-comparison-row { background: var(--dt-field); color: var(--dt-text); border-color: var(--dt-line); }
+  .hotel-nights-panel .hotel-nights-comparison-row:nth-child(even) { background: var(--dt-surface); }
+  .hotel-nights-panel .hotel-nights-comparison-head .hotel-pickup-cell { background: #6a542c; color: #fff6db; }
+  .hotel-nights-panel .hotel-nights-pill { background: var(--dt-field); border-color: var(--dt-line); }
+  .hotel-nights-panel .hotel-nights-comparison-row > span:not(.hotel-pickup-cell) { color: var(--dt-muted); }
+  .hotel-nights-panel .hotel-nights-comparison-row.target-source > strong:first-of-type { color: var(--dt-gold); }
+  .hotel-nights-panel .hotel-target-progress.achieved { color: var(--dt-ok) !important; }
+  .hotel-nights-panel .hotel-target-progress.pending { color: var(--dt-warn) !important; }
+  .hotel-nights-panel :is(.hotel-target-progress.empty, .hotel-year-difference.even, .hotel-year-difference.empty) { color: var(--dt-muted) !important; }
+  .hotel-pickup-summary, .hotel-pickup-date-buttons { border-color: #6a542c; }
+  .hotel-pickup-total small, .hotel-pickup-heading small, .hotel-pickup-dates { color: var(--dt-muted); }
+  .hotel-pickup-positive, .hotel-nights-panel .positive { color: var(--dt-ok) !important; }
+  .hotel-pickup-negative, .hotel-nights-panel .negative { color: var(--dt-error) !important; }
+  .hotel-pickup-empty, .hotel-pickup-even { color: var(--dt-muted) !important; }
+
+  /* The attendance form is an embedded document and retains its own status colors. */
+  body.embedded {
+    --page: var(--dt-bg);
+    --card: var(--dt-surface);
+    --border: var(--dt-line);
+    --primary: #087e78;
+  }
+
+  body.embedded :is(.app-card, .app-header, .tab-panel, .settings-card, .week-box, .table-wrap, .modal, .modal-header, .modal-actions, .date-picker, .locked-date-summary, .locked-summary-row, .stamp-settings-box, .hint-box, .scale-control, .employee-settings-header, .cell-note-tooltip) {
+    background: var(--dt-surface) !important;
+    border-color: var(--dt-line) !important;
+    color: var(--dt-text);
+  }
+
+  body.embedded :is(.employee-col, .summary-col, .week-table th, .week-table td, .week-summary-row, .auto-hotel-note) {
+    background: var(--dt-raised) !important;
+    border-color: var(--dt-line) !important;
+    color: var(--dt-text);
+  }
+
+  body.embedded :is(label.field, .employee-settings-header, .locked-summary-name, .locked-summary-title, .locked-summary-meta b, .modal-header h3, .dp-title) { color: var(--dt-text); }
+  body.embedded :is(.locked-summary-note, .cell-note-tooltip) { color: var(--dt-error) !important; }
+  body.embedded .cell-btn:is(.cell-work, .cell-replace, .cell-leave, .cell-off) { color: #17252a; }
+  body.embedded .att-table :is(.workday, .weekend) .day-header { color: #17252a; }
+  body.embedded .day-col { border-color: var(--dt-line); }
+  body.embedded .dp-day.other { color: var(--dt-muted); }
+  body.embedded .dp-day.weekend:not(.selected) { background: #332b1a; color: var(--dt-gold); }
+
+  @media (max-width: 950px) {
+    .sidebar.card { border-radius: 10px; }
+  }
+
+  @media (max-width: 480px) {
+    .sv-brand { gap: 6px; white-space: normal; }
+    .sv-brand-mark { font-size: 18px; padding-inline-end: 6px; }
+    .sv-workspace-title { font-size: 20px; }
+    .toolbar h2 { font-size: 14px; }
+    header .top-nav-link { gap: 4px; }
+    header .top-nav-link svg, .quick-access-row svg { width: 13px; height: 13px; }
+  }
+}
