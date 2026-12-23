@@ -388,6 +388,7 @@ function importWorkFormBackupFile(event){
 function decorateInlineWorkFormHtml(html){
   if(!html||html.includes('cell-note-tooltip'))return html;
   let next=html;
+  const themeHref=document.getElementById('svThemeStyles')?.href;
   const noteMarkerCss=`
     .cell-btn.has-note {
       position: relative;
@@ -942,6 +943,7 @@ function decorateInlineWorkFormHtml(html){
     });
 `;
   next=next.replace('    boot();',`${leaveSummaryScript}\n    boot();`);
+  if(themeHref)next=next.replace('</head>',`<link rel="stylesheet" href="${escapeAttr(themeHref)}"></head>`);
   return next;
 }
 function renderWorkForm(){
@@ -1371,6 +1373,7 @@ function setThemeVarsOnElement(element,palette){
   element.style.setProperty('--section-theme-border',palette.border);
   element.style.setProperty('--section-theme-text',palette.text);
   element.style.setProperty('--section-theme-accent',palette.accent);
+  element.style.setProperty('--dt-color-accent',palette.accent);
 }
 function applySectionTheme(theme){
   const safe=SECTION_THEME_VALUES.includes(theme)?theme:'blue';
@@ -1400,6 +1403,7 @@ function colorQuickAccessButton(section,theme){
     btn.style.background=palette.mid;
     btn.style.borderColor=palette.border;
     btn.style.color=palette.text;
+    btn.style.setProperty('--dt-color-accent',palette.accent);
   });
 }
 function persistSectionThemes(themes){
@@ -1560,6 +1564,7 @@ function setSectionOpen(section,isOpen){
   if(!button||!editor)return;
 
   editor.classList.toggle('hidden',!isOpen);
+  button.setAttribute('aria-expanded',String(isOpen));
   button.textContent=(isOpen?'▼ ':'▶ ')+config.label;
 }
 
@@ -8995,6 +9000,7 @@ function renderTasks(){
 function renderMain(){
   const week=getActiveWeek(); if(!week){mainPanel.innerHTML='<div class="empty">Няма създадени седмици.</div>';return}
   mainPanel.innerHTML='';mainPanel.appendChild(document.getElementById('weekTemplate').content.cloneNode(true));
+  window.lucide?.createIcons({root:mainPanel});
   document.getElementById('weekTitle').textContent=makeTitle(week.startDate,week.endDate,week.customTitle);
   document.getElementById('updatedInfo').textContent='Последна промяна: '+new Date(week.updatedAt).toLocaleString('bg-BG');
   const startDate=document.getElementById('startDate'), endDate=document.getElementById('endDate'), customTitle=document.getElementById('customTitle');
@@ -10540,6 +10546,7 @@ function lockedDiscountLabel(period,index){
 function renderLockedDiscounts(container,sub){
   const rows=sub.periods||[];
   container.innerHTML=`<div class="button-row no-print">
+      <h4 class="dt-lock-title">Периоди и отстъпки</h4>
       <button type="button" id="unlockDiscountsBtn">🔓 Отключи за редакция</button>
     </div>
     <div class="locked-discount-list" id="lockedDiscountList"></div>`;
@@ -10577,7 +10584,7 @@ function renderLockedDiscountChecklist(container,hotel){
         <h4>Чек лист</h4>
         <p>${escapeHtml(hotel.name||'Избран хотел')}</p>
       </div>
-      <span class="discount-lock-checklist-count">${done}/${total}</span>
+      <span class="discount-lock-checklist-count" style="--dt-progress:${total?done/total*100:0}%">${done}/${total}</span>
     </div>
     <div class="discount-lock-checklist-list"></div>`;
 
