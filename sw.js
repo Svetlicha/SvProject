@@ -1,9 +1,10 @@
-const CACHE_NAME = 'hotel-discounts-supabase-pwa-hidden-contracts-cancellations-1';
+const CACHE_NAME = 'hotel-discounts-supabase-pwa-dark-turquoise-1';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/supabase-auth.css',
+  './assets/theme-dark-turquoise.css?v=dark-turquoise-1',
   './assets/supabase-state-store.js',
   './assets/supabase-auth.js',
   './assets/xlsx-0.20.3.min.js',
