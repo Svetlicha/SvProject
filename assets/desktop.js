@@ -327,6 +327,63 @@ function saveWorkFormState(){
   syncWorkFormStateFromFrame();
   saveState({silent:true,skipWorkFormSync:true});
 }
+function attendanceLockRange(form,today){
+  const endYear=Number(today.slice(0,4));
+  const years=[endYear,Number(form.selectedYear)];
+  const dates=[
+    ...Object.keys(form.records||{}).map(key=>key.split('_').pop()),
+    ...Object.keys(form.weeklyAssignments||{}),
+    ...Object.keys(form.lockedDates||{}),
+    ...(form.employees||[]).map(employee=>employee.hireDate)
+  ];
+  dates.forEach(date=>{
+    if(/^\d{4}-\d{2}-\d{2}$/.test(date))years.push(Number(date.slice(0,4)));
+  });
+  const startYear=Math.min(...years.filter(year=>Number.isInteger(year)&&year>=2020));
+  const start=startYear+'-01-01';
+  const lockedDates={...form.lockedDates};
+  let count=0;
+  for(let day=parseISODate(start);toISODate(day)<=today;day=addDays(day,1)){
+    const key=toISODate(day);
+    if(!lockedDates[key]){lockedDates[key]=true;count++;}
+  }
+  return {start,lockedDates,count};
+}
+async function lockWorkFormThroughToday(button){
+  const frame=document.getElementById('workFormFrame')?.contentWindow;
+  if(!frame?.getAttendanceFormState||!frame.setAttendanceFormState||!window.SVCloud?.active){
+    alert('Изчакай формата и връзката със Supabase да се заредят.');
+    return;
+  }
+  const form=frame.getAttendanceFormState();
+  const today=todayISO();
+  const {start,lockedDates,count}=attendanceLockRange(form,today);
+  const period=[start,today].map(date=>date.split('-').reverse().join('.')).join(' – ');
+  if(!count){alert('Всички дати са заключени: '+period);return;}
+  if(!confirm(`Да заключа ли всички дати за периода ${period} включително? Нови заключвания: ${count}. Ще се създаде резервно копие преди промяната.`))return;
+  button.disabled=true;
+  let applied=false;
+  try{
+    syncWorkFormStateFromFrame();
+    const backup=await window.SVCloud.saveNow(state,{backup:true,backupLabel:'Преди заключване на Форма до '+today});
+    if(!backup?.confirmed)throw new Error('Не е потвърдено резервното копие.');
+    if(frame!==document.getElementById('workFormFrame')?.contentWindow||JSON.stringify(frame.getAttendanceFormState())!==JSON.stringify(form)){
+      throw new Error('Формата е променена. Опитай отново.');
+    }
+    const next={...form,lockedDates,updatedAt:Date.now()};
+    frame.setAttendanceFormState(next,{saveLocal:true,render:true});
+    setEmbeddedWorkFormState(next,{force:true});
+    applied=true;
+    const result=await window.SVCloud.saveNow(state);
+    if(!result?.confirmed)throw new Error('Няма потвърждение от Supabase.');
+    captureAcceptedStateSnapshot({skipEditorSync:true});
+    alert(`Заключени дати: ${period}. Нови заключвания: ${count}. Записано в Supabase.`);
+  }catch(error){
+    alert((applied?'Записът не е потвърден. ':'Заключването е прекратено. ')+error.message);
+  }finally{
+    button.disabled=false;
+  }
+}
 function extractAttendanceFormV14FromBackup(input){
   if(!input)return {};
   let parsed=input;
@@ -390,6 +447,15 @@ function importWorkFormBackupFile(event){
 function decorateInlineWorkFormHtml(html){
   if(!html||html.includes('cell-note-tooltip'))return html;
   let next=html;
+  // The optional browser cache must not block the parent bridge or date rendering.
+  next=next.replaceAll('localStorage.setItem(STORAGE_KEY, JSON.stringify(state));',
+    'try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { console.warn("Attendance cache unavailable", error.name); }');
+  next=next.replace('const saved = localStorage.getItem(STORAGE_KEY);',
+    'let saved; try { saved = localStorage.getItem(STORAGE_KEY); } catch { return null; }');
+  next=next.replace('state.selectedYear = Number(yearInput.value) || state.selectedYear;\n      saveState();',
+    'const selectedYear = Number(yearInput.value) || state.selectedYear;\n      if (selectedYear !== state.selectedYear) { state.selectedYear = selectedYear; saveState(); }');
+  next=next.replace('class="lock-btn ${locked ? "locked" : ""}"',
+    'class="lock-btn ${locked ? "locked" : ""}" aria-pressed="${locked}" aria-label="${locked ? "Отключи" : "Заключи"} ${formatDate(dateString)}"');
   const themeHref=document.getElementById('svThemeStyles')?.href;
   const noteMarkerCss=`
     .cell-btn.has-note {
@@ -9151,6 +9217,8 @@ function renderMain(){
   document.getElementById('deleteWeekBtn').addEventListener('click',()=>{if(weekOptionsMenu)weekOptionsMenu.classList.add('hidden');deleteWeek()});
 
   const importWorkFormBackupBtn=document.getElementById('importWorkFormBackupBtn');
+  const lockFormBtn=document.getElementById('lockFormThroughTodayBtn');
+  if(lockFormBtn)lockFormBtn.addEventListener('click',()=>lockWorkFormThroughToday(lockFormBtn));
   const workFormBackupInput=document.getElementById('workFormBackupInput');
   if(importWorkFormBackupBtn&&workFormBackupInput){
     importWorkFormBackupBtn.addEventListener('click',()=>workFormBackupInput.click());
