@@ -6,7 +6,7 @@
       'assets/section-loader.js',
       'assets/algara-prices-v26-lite-data.js',
       'assets/algara-lite-calculator.js',
-      'assets/desktop.js?v=form-locks-1'
+      'assets/desktop.js?v=form-locks-2'
     ],
     mobile: [
       'assets/section-loader.js',
@@ -294,6 +294,9 @@
         },
         saveNow(state, options) {
           return store.saveNow(state, options);
+        },
+        saveAttendanceLocks(lockedDates) {
+          return store.saveAttendanceLocks(lockedDates);
         },
         async flush() {
           if (!store.pendingState) return { ok: true, skipped: true };
