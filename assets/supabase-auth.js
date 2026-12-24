@@ -6,7 +6,7 @@
       'assets/section-loader.js',
       'assets/algara-prices-v26-lite-data.js',
       'assets/algara-lite-calculator.js',
-      'assets/desktop.js?v=pickup-color-glass-1'
+      'assets/desktop.js?v=form-locks-1'
     ],
     mobile: [
       'assets/section-loader.js',
