@@ -365,6 +365,37 @@
       );
     }
 
+    saveAttendanceLocks(lockedDates) {
+      const task = async () => {
+        await this.assertRevision();
+        const key = 'attendance_form';
+        const owner = this.user.id;
+        const query = () => this.client.from('app_documents');
+        const current = ensureNoError(await query()
+          .select('owner_id,document_key,payload,updated_at')
+          .eq('owner_id', owner).eq('document_key', key).single(), 'Проверка на Форма').data;
+        const { updated_at, ...document } = current;
+        if (stableString(document) !== this.caches.app_documents.get(key)) {
+          throw new Error('Формата е променена на друго устройство. Презареди данните.');
+        }
+        const payload = { ...document.payload, lockedDates: cloneJson(lockedDates), updatedAt: Date.now() };
+        const saved = ensureNoError(await query().update({ payload })
+          .eq('owner_id', owner).eq('document_key', key).eq('updated_at', updated_at)
+          .select('owner_id,document_key,payload').single(), 'Заключване на Форма').data;
+        this.caches.app_documents.set(key, stableString(saved));
+        const nextRevision = this.revision + 1;
+        const workspace = ensureNoError(await this.client.from('app_workspaces')
+          .update({ revision: nextRevision }).eq('owner_id', owner).eq('revision', this.revision)
+          .select('revision,updated_at').single(), 'Потвърждение на версията').data;
+        this.revision = nextRevision;
+        const detail = { phase: 'saved', message: 'Заключванията са записани в Supabase.', updatedAt: workspace.updated_at };
+        emitStatus(detail);
+        return { confirmed: true, updatedAt: payload.updatedAt };
+      };
+      this.writeQueue = this.writeQueue.then(task, task);
+      return this.writeQueue;
+    }
+
     saveNow(state, options = {}) {
       if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
       this.autosaveTimer = null;
