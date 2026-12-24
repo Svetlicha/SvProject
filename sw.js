@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hotel-discounts-supabase-pwa-form-locks-2';
+const CACHE_NAME = 'hotel-discounts-supabase-pwa-form-years-1';
 const APP_SHELL = [
   './',
   './index.html',
