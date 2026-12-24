@@ -360,26 +360,26 @@ async function lockWorkFormThroughToday(button){
   const {start,lockedDates,count}=attendanceLockRange(form,today);
   const period=[start,today].map(date=>date.split('-').reverse().join('.')).join(' – ');
   if(!count){alert('Всички дати са заключени: '+period);return;}
-  if(!confirm(`Да заключа ли всички дати за периода ${period} включително? Нови заключвания: ${count}. Ще се създаде резервно копие преди промяната.`))return;
+  if(!confirm(`Да заключа ли всички дати за периода ${period} включително? Нови заключвания: ${count}. Преди записа ще се изтегли JSON копие на формата.`))return;
   button.disabled=true;
-  let applied=false;
   try{
-    syncWorkFormStateFromFrame();
-    const backup=await window.SVCloud.saveNow(state,{backup:true,backupLabel:'Преди заключване на Форма до '+today});
-    if(!backup?.confirmed)throw new Error('Не е потвърдено резервното копие.');
-    if(frame!==document.getElementById('workFormFrame')?.contentWindow||JSON.stringify(frame.getAttendanceFormState())!==JSON.stringify(form)){
-      throw new Error('Формата е променена. Опитай отново.');
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([JSON.stringify({attendanceFormV14:form})],{type:'application/json'}));
+    link.download='attendance-before-lock-'+today+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    const result=await window.SVCloud.saveAttendanceLocks(lockedDates);
+    if(!result?.confirmed)throw new Error('Няма потвърждение от Supabase.');
+    const current=document.getElementById('workFormFrame')?.contentWindow;
+    if(frame!==current||JSON.stringify(frame.getAttendanceFormState())!==JSON.stringify(form)){
+      throw new Error('Формата се промени по време на записа. Провери новата версия.');
     }
-    const next={...form,lockedDates,updatedAt:Date.now()};
+    const next={...form,lockedDates,updatedAt:result.updatedAt};
     frame.setAttendanceFormState(next,{saveLocal:true,render:true});
     setEmbeddedWorkFormState(next,{force:true});
-    applied=true;
-    const result=await window.SVCloud.saveNow(state);
-    if(!result?.confirmed)throw new Error('Няма потвърждение от Supabase.');
-    captureAcceptedStateSnapshot({skipEditorSync:true});
     alert(`Заключени дати: ${period}. Нови заключвания: ${count}. Записано в Supabase.`);
   }catch(error){
-    alert((applied?'Записът не е потвърден. ':'Заключването е прекратено. ')+error.message);
+    alert('Заключването не е потвърдено. '+error.message);
   }finally{
     button.disabled=false;
   }
