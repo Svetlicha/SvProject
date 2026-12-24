@@ -452,12 +452,28 @@ function decorateInlineWorkFormHtml(html){
     'try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { console.warn("Attendance cache unavailable", error.name); }');
   next=next.replace('const saved = localStorage.getItem(STORAGE_KEY);',
     'let saved; try { saved = localStorage.getItem(STORAGE_KEY); } catch { return null; }');
-  next=next.replace('state.selectedYear = Number(yearInput.value) || state.selectedYear;\n      saveState();',
-    'const selectedYear = Number(yearInput.value) || state.selectedYear;\n      if (selectedYear !== state.selectedYear) { state.selectedYear = selectedYear; saveState(); }');
+  next=next.replace(/<div class="year-box">[\s\S]*?<\/div>/, `<div class="year-box" role="group" aria-label="Година">
+              <button type="button" data-form-year="2026" onclick="selectAttendanceYear(2026)">2026</button>
+              <button type="button" data-form-year="2027" onclick="selectAttendanceYear(2027)">2027</button>
+            </div>`);
+  next=next.replaceAll('document.getElementById("yearInput").value = state.selectedYear;', 'renderAttendanceYears();');
+  next=next.replace('const yearInput = document.getElementById("yearInput");\n      state.selectedYear = Number(yearInput.value) || state.selectedYear;\n      saveState();','');
   next=next.replace('class="lock-btn ${locked ? "locked" : ""}"',
     'class="lock-btn ${locked ? "locked" : ""}" aria-pressed="${locked}" aria-label="${locked ? "Отключи" : "Заключи"} ${formatDate(dateString)}"');
   const themeHref=document.getElementById('svThemeStyles')?.href;
   const noteMarkerCss=`
+    .att-table .lock-btn.locked {
+      background: #334155;
+      border-color: #334155;
+      color: #fff;
+      box-shadow: none;
+    }
+    .year-box button[aria-pressed="true"] {
+      background: #236bc6;
+      border-color: #124ba8;
+      color: #fff;
+      box-shadow: 0 2px 6px #236bc640;
+    }
     .cell-btn.has-note {
       position: relative;
       box-shadow: inset 0 -2px 0 rgba(185, 28, 28, 0.42);
@@ -619,6 +635,20 @@ function decorateInlineWorkFormHtml(html){
 `;
   next=next.replace('    function showLockedCellSummary(event, employeeIndex, dateString) {',`${noteTooltipScript}    function showLockedCellSummary(event, employeeIndex, dateString) {`);
   const leaveSummaryScript=`
+    function renderAttendanceYears() {
+      document.querySelectorAll("[data-form-year]").forEach(button => {
+        button.setAttribute("aria-pressed", String(Number(button.dataset.formYear) === Number(state.selectedYear)));
+      });
+    }
+    function selectAttendanceYear(year) {
+      if (Number(state.selectedYear) === year) return;
+      hideLockedDateSummary();
+      state.selectedYear = year;
+      saveState();
+      renderAttendanceYears();
+      bulkSelectionAnchor = null;
+      clearBulkCellSelection();
+    }
     function shouldShowEmployeeForAttendanceMonth(employee, year, month) {
       const releaseDate = employee && employee.releaseDate ? String(employee.releaseDate) : "";
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(releaseDate)) return true;
