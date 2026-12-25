@@ -1,10 +1,11 @@
-const CACHE_NAME = 'hotel-discounts-supabase-pwa-form-years-1';
+const CACHE_NAME = 'hotel-discounts-supabase-pwa-changes-1';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest?v=porcelain-1',
   './assets/supabase-auth.css',
-  './assets/theme-porcelain.css?v=pickup-color-glass-1',
+  './assets/theme-porcelain.css?v=changes-1',
+  './assets/changes.js?v=changes-1',
   './assets/supabase-state-store.js',
   './assets/supabase-auth.js',
   './assets/xlsx-0.20.3.min.js',
