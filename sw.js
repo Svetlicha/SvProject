@@ -1,10 +1,10 @@
-const CACHE_NAME = 'hotel-discounts-supabase-pwa-changes-1';
+const CACHE_NAME = 'hotel-discounts-supabase-pwa-sales-1';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest?v=porcelain-1',
   './assets/supabase-auth.css',
-  './assets/theme-porcelain.css?v=changes-1',
+  './assets/theme-porcelain.css?v=sales-1',
   './assets/changes.js?v=changes-1',
   './assets/supabase-state-store.js',
   './assets/supabase-auth.js',
@@ -39,6 +39,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.pathname.endsWith('.local.json')) return;
 
   const needsFreshCopy = event.request.mode === 'navigate' || requestUrl.pathname.includes('/assets/supabase-');
 
