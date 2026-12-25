@@ -1,6 +1,24 @@
 <!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SV Project | Sales Analytics</title>
-<link rel="stylesheet" href="assets/sales-analytics.css"></head><body><section id="analyticsGate" class="panel load-gate"><h2>Sales Analytics</h2><p id="gateMessage">Зареждане на локалните справки…</p><p id="gateError" class="error" role="alert"></p><input id="privateDataInput" type="file" accept=".json,application/json" hidden aria-label="Избери локални данни"><p><a class="back-link" href="index.html">← SV Project</a></p></section><main id="analyticsApp" hidden>
-<header class="top"><div class="brand"><div class="logo">SV</div><div><strong>SV Project</strong><small>SALES &amp; REVENUE</small></div></div><div class="row"><a class="back-link" href="index.html">← SV Project</a><div class="status">● Локални данни</div></div></header>
+<link rel="stylesheet" href="assets/sales-analytics.css">
+<link rel="stylesheet" href="assets/supabase-auth.css?v=20260824-auth-retry-1">
+</head><body data-sv-app="analytics">
+<div id="svLoginGate" class="sv-login-gate" hidden>
+  <form class="sv-login-panel" id="svLoginForm" autocomplete="on">
+    <div class="sv-login-mark" aria-hidden="true">SV</div><h1>Вход</h1>
+    <div class="sv-login-field"><label for="svLoginUsername">Имейл</label><input id="svLoginUsername" type="email" name="username" autocomplete="username" required></div>
+    <div class="sv-login-field"><label for="svLoginPassword">Парола</label><div class="sv-password-wrap">
+      <input id="svLoginPassword" type="password" name="password" autocomplete="current-password" required>
+      <button class="sv-password-toggle" id="svPasswordToggle" type="button" aria-label="Покажи паролата" aria-pressed="false"><i data-lucide="eye"></i></button>
+    </div></div>
+    <label class="sv-login-remember"><input id="svRememberLogin" type="checkbox" checked>Запомни ме</label>
+    <button class="sv-login-submit" id="svLoginSubmit" type="submit">Вход</button>
+    <p class="sv-login-error" id="svLoginError" role="alert"></p>
+  </form>
+</div>
+<div id="appShell" hidden inert>
+<section id="analyticsGate" class="panel load-gate"><h2>Sales Analytics</h2><p id="gateMessage">Зареждане на справките…</p><p id="gateError" class="error" role="alert"></p><input id="privateDataInput" type="file" accept=".json,application/json" hidden aria-label="Избери JSON файл"><p><a class="back-link" href="index.html">← SV Project</a></p></section>
+<main id="analyticsApp" hidden>
+<header class="top"><div class="brand"><div class="logo">SV</div><div><strong>SV Project</strong><small>SALES &amp; REVENUE</small></div></div><div class="row"><a class="back-link" href="index.html">← SV Project</a><div class="status" id="analyticsStatus">● Локални данни</div><button id="updateAnalytics" type="button" hidden>Обнови от JSON</button></div></header>
 <div class="titlebar"><div><h1>Sales Analytics</h1><p class="muted" id="hotelName">Effect Algara Beach Resort</p></div><div class="row"><span class="chip" id="fileCount"></span><span class="chip" id="dateCount"></span><button id="export">↓ CSV</button></div></div>
 <div class="panel controls"><div class="row"><span class="label">Хотел</span><div class="buttons" id="hotels"></div></div>
 <div class="row"><span class="label">Сезон</span><div id="seasons" class="buttons"></div><span class="label" style="min-width:auto">Справка към</span><div class="datewrap"><button id="prev" title="Предходна справка">‹</button><button id="date" aria-expanded="false"></button><button id="next" title="Следваща справка">›</button><div id="cal" class="cal"></div></div><button id="latest">Последна справка</button><span class="spacer"></span><span class="muted" id="source"></span></div>
@@ -13,6 +31,7 @@
 <section class="section" id="segments"><div class="cols"><div class="panel"><div class="head"><h2>Royal и Standard</h2></div><div id="segmentMix"></div></div><div class="panel"><div class="head"><h2>Сравнение на частите</h2></div><div class="tablewrap"><table id="segmentTable"></table></div></div></div><div class="panel"><div class="head"><h2>Части по месеци</h2></div><div class="tablewrap"><table id="segmentMatrix"></table></div><p class="note">Royal = BRAND; Standard = Location (LAG). Независима CR справка.</p></div></section>
 <section class="section" id="daily"><div class="panel"><div class="head"><div><h2>Детайлен контрол · AgentsRanking</h2><p>Нощувки по дата на престой, ТО и тип помещение</p></div></div><div class="row"><span class="label">ТО</span><div class="buttons" id="dailyPartners"></div></div><div class="row" style="margin:12px 0"><span class="label">Стая</span><div class="buttons" id="dailyRooms"></div></div><div class="row" style="margin-bottom:12px"><span id="dailyTotal" class="chip"></span><span id="dailyCoverage" class="muted"></span><span class="spacer"></span><button id="dailyView">По ТО / стая</button></div><div class="tablewrap"><table id="dailyTable"></table></div><p class="note">Consumed (заети + резервирани) нощувки. Нетен Pickup не означава брой анулации.</p></div></section>
 <section class="section" id="history"><div class="panel"><div class="head"><div><h2>История на справките</h2><p>Клик върху дата за зареждане на отчета</p></div></div><div class="tablewrap"><table id="historyTable"></table></div></div></section>
-<footer><span>SV Project · Sales Analytics · Прототип</span><span>Данни към датата на експорта · без връзка с PMS и интернет</span></footer></main>
+<footer><span>SV Project · Sales Analytics</span><span>Данни към датата на експорта · без пряка връзка с PMS</span></footer></main>
+</div>
 <script id="data" type="application/json"></script>
-<script src="assets/sales-analytics-bootstrap.js"></script></body></html>
+<script src="assets/sales-analytics-bootstrap.js?v=cloud-1"></script></body></html>
