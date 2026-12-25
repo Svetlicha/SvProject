@@ -664,9 +664,22 @@
     .changes-tabs { width: 100%; }
     .changes-tabs button { flex: 1; }
   }
+  @media (max-width: 680px) {
+    header .sales-analytics-link:has(svg) span { display: none; }
+    header .sales-analytics-link:has(svg) { padding-inline: 8px; }
+  }
+  @media (max-width: 480px) {
+    body[data-sv-app] header { flex-wrap: wrap; }
+    header .sv-brand { font-size: 13px; white-space: nowrap; min-width: max-content; flex-basis: auto; }
+    header .sv-brand-mark { display: none; }
+    header .top-nav-link:not(.sales-analytics-link) svg { display: none; }
+    header .sales-analytics-link svg { display: block; width: 16px; height: 16px; }
+  }
   @media (max-width: 360px) {
-    header .top-nav-link svg, .sv-brand-mark { display: none; }
-    header .sv-brand { font-size: 15px; white-space: nowrap; flex-basis: auto; }
+    header .top-nav-link, header .sales-analytics-link:has(svg), #changesBtn { padding-inline: 3px; }
+    #changesBtn svg { display: none; }
+    body[data-sv-app] header { gap: 4px; }
+    header .sv-brand { min-width: max-content; }
     .changes-filters select { flex-basis: 110px; }
   }
   @media (max-width: 420px) {
