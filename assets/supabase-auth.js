@@ -27,6 +27,7 @@
   const errorBox = document.getElementById('svLoginError');
   const appShell = document.getElementById('appShell');
   const config = window.SV_SUPABASE_CONFIG || {};
+  const analytics = document.body.dataset.svApp === 'analytics';
   let client = null;
   let appStarted = false;
   let statusResetTimer = null;
@@ -283,6 +284,16 @@
     setError('');
 
     try {
+      if (analytics) {
+        await window.openSalesAnalytics(client, session.user.id);
+        appShell.hidden = false;
+        appShell.removeAttribute('inert');
+        document.body.classList.remove('sv-auth-pending');
+        document.body.classList.add('sv-authenticated');
+        gate.hidden = true;
+        installLogoutButton();
+        return;
+      }
       const store = window.SVStateStore.create(client, session.user);
       const loaded = await loadProtectedState(store);
       window.__SV_CLOUD_INITIAL_STATE__ = loaded.state;
@@ -398,7 +409,7 @@
     setupRememberLogin();
     renderIcons();
 
-    if (!validConfig() || !window.supabase || !window.SVStateStore) {
+    if (!validConfig() || !window.supabase || (!analytics && !window.SVStateStore)) {
       setBusy(false, 'Вход');
       setError('Защитената връзка още не е конфигурирана.');
       return;
