@@ -32,3 +32,10 @@ button.on{color:#133d6c;background:var(--active);border-color:#6a9cdb;box-shadow
 .alert{border-color:#dfc184;background:#fff3dc;color:#805719}.chip{border-color:var(--line);background:#f1f6fc;color:#50647b}.search{background:#f9fbfe;color:var(--text);border-color:var(--edge)}.heat{color:var(--text)}.back-link{color:#326ebb;font-weight:650;text-decoration:none;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--glass)}
 .load-gate{max-width:620px;margin:50px auto;padding:24px}.load-gate h2{margin-bottom:10px}.load-gate input{margin:18px 0;max-width:100%}.load-gate p{color:var(--muted)}.load-gate .error{color:var(--bad)}
 @media(max-width:720px){.top{padding:9px 10px}.logo{width:37px;font-size:23px}.brand strong{font-size:17px}.back-link{font-size:11px}}
+.sv-login-panel,.sv-login-panel *{letter-spacing:0}
+.sv-login-panel h1{font-size:22px}
+.sv-login-panel .sv-password-toggle{min-width:0}
+.top .sv-logout-button{margin-left:0}
+.load-gate input{width:100%}
+.load-gate .back-link{display:inline-block;margin-top:12px}
+@media(max-width:720px){.top{flex-wrap:wrap}.top .row{gap:6px}.top .status{white-space:nowrap}.top .row button{padding:7px 9px;font-size:12px}}
