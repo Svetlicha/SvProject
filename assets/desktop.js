@@ -110,7 +110,7 @@ const SECTION_THEME_SECTIONS=[
 ];
 const QUICK_ACCESS_DEFAULT_ORDER=['tasks','hotels','roomTypes','prices','discounts','checklist','ultra','emailTxt','advertisements','form','nights','mapping','discountReservations','email'];
 const QUICK_ACCESS_ORDER_VERSION='20260630_sections_v1';
-const SECTION_PAGE_ORDER=['tasks','hotels','roomTypes','prices','discounts','checklist','contracts','cancellations','ultra','emailTxt','advertisements','form','discountReservations'];
+const SECTION_PAGE_ORDER=['tasks','hotels','roomTypes','prices','discounts','checklist','contracts','cancellations','ultra','emailTxt','advertisements','form','nights','discountReservations'];
 const QUICK_ACCESS_ORDER_KEY='hotel_discount_history_quick_access_order_v202';
 const ATTENDANCE_FORM_V14_STORAGE_KEY='attendance_month_form_weekly_v7';
 const ATTENDANCE_FORM_GOOGLE_GUARD_KEY='hotel_discount_history_attendance_form_google_guard_v202';
@@ -1349,6 +1349,7 @@ function getPageSectionElement(key){
   const targetId={
     tasks:'tasksSection',
     hotels:'hotelsSection',
+    nights:'hotelNightsSection',
     roomTypes:'roomTypesSection',
     prices:'pricesSection',
     discounts:'discountsSection',
@@ -1599,7 +1600,7 @@ let lastAcceptedExtraStorageSnapshot={};
 let draggedPeriodId=null, draggedWeekId=null, draggedSubsectionId=null, draggedChecklistItemId=null, draggedRoomTypeId=null, draggedRoomHotelId=null, draggedEmailTxtTemplateId=null;
 const collapsedMonths=new Set();
 const monthNames=['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември'];
-const sectionOpen={hotels:false,contracts:false,tasks:false,roomTypes:false,prices:false,ultra:false,discounts:false,discountReservations:false,form:false,email:false,emailTxt:false,advertisements:false,checklist:false,cancellations:false};
+const sectionOpen={hotels:false,nights:false,contracts:false,tasks:false,roomTypes:false,prices:false,ultra:false,discounts:false,discountReservations:false,form:false,email:false,emailTxt:false,advertisements:false,checklist:false,cancellations:false};
 let roomSettingsOpen=false;
 let roomDisplayControlsOpen=false;
 let roomServicesOpen=false;
@@ -1607,7 +1608,7 @@ let toMappingsOpen=false;
 let activeToMappingHotelId=null;
 let activeToMappingGroupId=null;
 let emailTablePinned=false;
-let hotelNightsOpen=false;
+let hotelNightsHotelId=null;
 let hotelNightsYear=new Date().getFullYear();
 let hotelNightsDialog=null;
 let hotelNightsTargetsOpen=false;
@@ -1651,6 +1652,7 @@ function setSectionOpen(section,isOpen){
   sectionOpen[section]=isOpen;
   const config={
     hotels:{button:'toggleHotelsBtn',editor:'hotelsEditor',label:'Хотели'},
+    nights:{button:'toggleHotelNightsBtn',editor:'hotelNightsPanel',label:'Нощувки'},
     contracts:{button:'toggleContractsBtn',editor:'contractsEditor',label:'Договори'},
     tasks:{button:'toggleTasksBtn',editor:'tasksEditor',label:'Задачи'},
     roomTypes:{button:'toggleRoomTypesSectionBtn',editor:'roomTypesSectionEditor',label:'Типове стаи'},
@@ -1678,6 +1680,7 @@ function setSectionOpen(section,isOpen){
 
 function toggleSection(section){
   setSectionOpen(section,!sectionOpen[section]);
+  if(section==='nights'&&sectionOpen.nights)renderHotelNights();
 
   if(section==='email'){
     if(sectionOpen.email){
@@ -1711,6 +1714,7 @@ function toggleSection(section){
 
 function applySectionStates(){
   setSectionOpen('hotels',sectionOpen.hotels);
+  setSectionOpen('nights',sectionOpen.nights);
   setSectionOpen('contracts',sectionOpen.contracts);
   setSectionOpen('tasks',sectionOpen.tasks);
   setSectionOpen('roomTypes',sectionOpen.roomTypes);
@@ -4819,7 +4823,8 @@ function renderDiscountReservations(){
 }
 
 function normalizeState(input){
-  return {weeks:(input.weeks||[]).map(week=>{
+  const reviewedChanges=Array.isArray(input.reviewedChanges)?input.reviewedChanges.filter(key=>typeof key==='string').slice(-2000):[];
+  return {reviewedChanges,weeks:(input.weeks||[]).map(week=>{
     const w={id:week.id||uid(),startDate:week.startDate||toISODate(new Date()),endDate:week.endDate||toISODate(addDays(new Date(),6)),customTitle:week.customTitle||'',cancellationCheckInDate:week.cancellationCheckInDate||week.startDate||toISODate(new Date()),priceCalculator:normalizePriceCalculator(week.priceCalculator||{},week),selectedHotelId:week.selectedHotelId||null,selectedChecklistHotelId:week.selectedChecklistHotelId||week.selectedHotelId||null,selectedContractsHotelId:week.selectedContractsHotelId||week.selectedHotelId||null,selectedAdvertisementsHotelId:week.selectedAdvertisementsHotelId||week.selectedHotelId||null,createdAt:week.createdAt||new Date().toISOString(),updatedAt:week.updatedAt||new Date().toISOString()};
     w.hotels=normalizeHotels(week.hotels||[],w);
     if(!w.selectedHotelId&&w.hotels[0])w.selectedHotelId=w.hotels[0].id;
@@ -5207,6 +5212,7 @@ function hasLargeStateFallbackMarker(){
 }
 function saveState(options={}){
   const silent=!!(options&&options.silent);
+  window.SVChanges?.scheduleRefresh();
   state.activeWeekId=activeWeekId;
   if(!options.skipWorkFormSync)syncWorkFormStateFromFrame();
   if(window.SVCloud&&window.SVCloud.active){
@@ -5832,9 +5838,8 @@ function scrollQuickSectionTarget(target){
 }
 function openQuickSection(section){
   if(section==='nights'){
-    setSectionOpen('hotels',true);
-    hotelNightsOpen=true;
-    renderHotels();
+    setSectionOpen('nights',true);
+    renderHotelNights();
     const nightsTarget=document.getElementById('hotelNightsSection');
     scrollQuickSectionTarget(nightsTarget);
     return;
@@ -6441,20 +6446,27 @@ function applyHotelYearDifference(el,actual,previous,formatter){
   el.classList.remove('positive','negative','even','empty');
   el.classList.add(difference.state);
 }
+function getHotelNightsHotel(week){
+  if(!week)return null;
+  const hotel=week.hotels.find(item=>item.id===hotelNightsHotelId)||getSelectedHotel(week);
+  hotelNightsHotelId=hotel?.id||null;
+  return hotel;
+}
 function selectHotelNightsHotel(id){
   const w=getActiveWeek();
   if(!w||!w.hotels.find(h=>h.id===id))return;
-  w.selectedHotelId=id;
-  touchWeek(w);
-  saveState();
-  renderHotels();
+  hotelNightsHotelId=id;
+  hotelNightsDialog=null;
+  hotelNightsTargetsOpen=false;
+  hotelNightsMonthsOpen=false;
+  renderHotelNights();
 }
 function changeHotelNightsYear(delta){
   hotelNightsYear+=delta;
   hotelNightsDialog=null;
   hotelNightsTargetsOpen=false;
   hotelNightsMonthsOpen=false;
-  renderHotels();
+  renderHotelNights();
 }
 function syncHotelNightsAnalyticsAcrossWeeks(sourceWeek,hotelId){
   if(!sourceWeek||!Array.isArray(sourceWeek.hotels))return;
@@ -6778,8 +6790,9 @@ function hotelNightsPickupValue(pair,key){
 }
 function hotelNightsReportsByDate(hotel,year){
   const reports=new Map();
-  for(const metric of ['room','guest','revenue']){
-    for(const [key,value] of Object.entries(hotelMetricDailyData(hotel,metric))){
+  const daily={room:hotel.roomNightsDaily,guest:hotel.guestNightsDaily,revenue:hotel.revenueDaily};
+  for(const [metric,source] of Object.entries(daily)){
+    for(const [key,value] of Object.entries(source||{})){
       const month=hotelNightsRecordTargetMonthFromKey(key);
       if(!month.startsWith(year+'-')||value==null||String(value).trim()==='')continue;
       const date=hotelNightsRecordDateFromKey(key);
@@ -7216,7 +7229,7 @@ function hotelNightsScreenshotSafeName(value){
 }
 function hotelNightsScreenshotFileName(){
   const w=getActiveWeek();
-  const hotel=getSelectedHotel(w);
+  const hotel=getHotelNightsHotel(w);
   const name=hotelNightsScreenshotSafeName((hotel&&hotel.name)||'hotel');
   const d=new Date();
   const stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -7286,7 +7299,7 @@ async function downloadHotelNightsScreenshot(button){
     const clone=section.cloneNode(true);
     copyHotelNightsScreenshotTheme(section,clone);
     clone.style.fontFamily=getComputedStyle(section).fontFamily||'Arial, Helvetica, sans-serif';
-    clone.querySelectorAll('.hotel-nights-screenshot-btn,.hotel-nights-dialog-backdrop,.hotel-pickup-actions').forEach(el=>el.remove());
+    clone.querySelectorAll('.hotel-nights-screenshot-btn,.hotel-nights-dialog-backdrop,.hotel-pickup-actions,.section-save-actions').forEach(el=>el.remove());
     clone.style.width=width+'px';
     clone.style.margin='0';
     clone.style.boxSizing='border-box';
@@ -7434,7 +7447,7 @@ function renderHotelNights(){
     wrap.innerHTML='<div class="empty">Няма хотели.</div>';
     return;
   }
-  let selected=getSelectedHotel(w)||w.hotels[0];
+  const selected=getHotelNightsHotel(w);
   if(!selected){wrap.innerHTML='<div class="empty">Няма избран хотел.</div>';return;}
   ensureHotelNightsAnalytics(selected);
   const tabs=w.hotels.map((hotel,index)=>{
@@ -9061,6 +9074,7 @@ function renderTaskList(date){
     if(!task||typeof task!=='object')return;
     const row=document.createElement('div');
     row.className='task-item'+(task.done?' done':'');
+    row.dataset.changeTask=task.id;
     const check=document.createElement('input');
     check.type='checkbox';
     check.checked=!!task.done;
@@ -9275,6 +9289,7 @@ function renderMain(){
   initQuickAccessSorting();
   initSectionThemeControls();
   document.getElementById('toggleHotelsBtn').addEventListener('click',()=>toggleSection('hotels'));
+  document.getElementById('toggleHotelNightsBtn').addEventListener('click',()=>toggleSection('nights'));
   document.getElementById('addHotelBtn').addEventListener('click',addHotel);
   document.getElementById('toggleRoomTypesSectionBtn').addEventListener('click',()=>toggleSection('roomTypes'));
   document.getElementById('toggleContractsBtn').addEventListener('click',()=>{toggleSection('contracts');if(sectionOpen.contracts)renderContracts();});
@@ -9329,6 +9344,7 @@ function renderMain(){
   renderChecklist();
   renderCancellationPolicy();
   ensureCancelButtons();
+  window.SVChanges?.scheduleRefresh();
 }
 function renderHotels(){
   const week=getActiveWeek();
@@ -9389,16 +9405,7 @@ function renderHotels(){
   panel.querySelector('[data-hotel-room-count]').addEventListener('input',e=>updateHotelRoomCount(e.target.dataset.hotelRoomCount,e.target.value));
   panel.querySelector('[data-delete-hotel]').addEventListener('click',e=>removeHotel(e.target.dataset.deleteHotel));
 
-  const nightsToggle=document.getElementById('toggleHotelNightsBtn');
-  const nightsPanel=document.getElementById('hotelNightsPanel');
-  if(nightsToggle&&nightsPanel){
-    nightsToggle.textContent=(hotelNightsOpen?'▼ ':'▶ ')+'Нощувки';
-    nightsToggle.onclick=()=>{hotelNightsOpen=!hotelNightsOpen;renderHotels();};
-    nightsPanel.classList.toggle('hidden',!hotelNightsOpen);
-    if(hotelNightsOpen)renderHotelNights();
-    window.setTimeout(applyAllSectionThemes,0);
-  }
-
+  if(sectionOpen.nights)renderHotelNights();
 }
 function renderRoomTypes(){
   const week=getActiveWeek();
@@ -10786,6 +10793,7 @@ function renderLockedDiscounts(container,sub){
     rows.forEach((period,index)=>{
       const row=document.createElement('div');
       row.className='locked-discount-row';
+      row.dataset.periodRow=period.id;
       row.innerHTML=`<span class="discount-badge discount-badge-number">${index+1}</span>
         <span class="discount-badge discount-badge-date">${escapeHtml(isoToDisplay(period.fromDate)+' - '+isoToDisplay(period.toDate))}</span>
         <span class="discount-badge discount-badge-percent">${escapeHtml((period.discount!==''?period.discount:'0')+'%')}</span>
