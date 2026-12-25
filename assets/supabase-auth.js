@@ -6,7 +6,8 @@
       'assets/section-loader.js',
       'assets/algara-prices-v26-lite-data.js',
       'assets/algara-lite-calculator.js',
-      'assets/desktop.js?v=form-years-1'
+      'assets/changes.js?v=changes-1',
+      'assets/desktop.js?v=changes-1'
     ],
     mobile: [
       'assets/section-loader.js',
