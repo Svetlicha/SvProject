@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/pwa-icon-192.png?v=20260824-desktop-pwa-1" />
   <link rel="stylesheet" href="assets/desktop.css?v=20261221-nights-pickup-4" />
   <link rel="stylesheet" href="assets/supabase-auth.css?v=20260824-auth-retry-1" />
-  <link id="svThemeStyles" rel="stylesheet" href="assets/theme-porcelain.css?v=pickup-color-glass-1" />
+  <link id="svThemeStyles" rel="stylesheet" href="assets/theme-porcelain.css?v=changes-1" />
 </head>
 <body class="sv-auth-pending" data-sv-app="desktop">
 <main class="sv-login-gate" id="svLoginGate">
@@ -41,6 +41,9 @@
 <div id="appShell" hidden inert>
 <header>
   <h1 class="sv-brand"><span class="sv-brand-mark" aria-hidden="true">SV</span> SV Project</h1>
+  <button id="changesBtn" type="button" class="no-print" aria-haspopup="dialog" title="Промени">
+    <i data-lucide="bell" aria-hidden="true"></i><span>Промени</span><strong id="changesCount">0</strong>
+  </button>
   <a class="top-nav-link rescheck-link no-print" href="https://svetlicha.github.io/EffectHotels/" target="_blank" rel="noopener"><i data-lucide="calendar-check" aria-hidden="true"></i>ResCheck</a>
   <a class="top-nav-link segments-link no-print" href="https://svetlicha.github.io/Segments/" target="_blank" rel="noopener"><i data-lucide="layers" aria-hidden="true"></i>Segments</a>
   <button class="sv-pwa-install-button no-print hidden" id="pwaInstallBtn" type="button" title="Инсталирай приложението">
@@ -266,15 +269,16 @@
         <div class="button-row"><button id="addHotelBtn">+ Добави хотел</button></div>
         <div class="hotel-tabs no-print" id="hotelManageTabs"></div>
         <div class="hotel-detail-panel" id="hotelDetailsPanel"></div>
-
-        <div class="hotel-nights-section no-print" id="hotelNightsSection">
-          <button class="section-toggle hotel-nights-toggle" id="toggleHotelNightsBtn" type="button">▶ Нощувки</button>
-          <div id="hotelNightsPanel" class="hotel-nights-panel hidden"></div>
-        </div>
-
       </div>
     </section>
 
+    <section class="section hotel-nights-section no-print" id="hotelNightsSection">
+      <div class="section-title">
+        <button class="section-toggle hotel-nights-toggle" id="toggleHotelNightsBtn" type="button">▶ Нощувки</button>
+        <div class="section-save-actions"><button class="primary small section-json-save-btn" data-section-save="nights" type="button">Запази</button></div>
+      </div>
+      <div id="hotelNightsPanel" class="hotel-nights-panel hidden"></div>
+    </section>
 
 
     <section class="section hidden" id="contractsSection">
@@ -809,7 +813,7 @@
 <script src="assets/supabase-state-store.js?v=form-locks-2"></script>
 <script src="assets/xlsx-0.20.3.min.js"></script>
 <script src="assets/nights-report-import.js?v=20261201-1"></script>
-<script src="assets/supabase-auth.js?v=form-years-1"></script>
+<script src="assets/supabase-auth.js?v=changes-1"></script>
 <script src="assets/phone-zoom.js?v=20260905-phone-zoom-1"></script>
 <script>
   (function setupPwaInstall(){
