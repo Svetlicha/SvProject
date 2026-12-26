@@ -31,7 +31,7 @@
 
   async function activate(data) {
     byId('data').textContent = JSON.stringify(validate(data));
-    await loadScript('assets/sales-analytics.js');
+    await loadScript('assets/sales-analytics.js?v=seasons-1');
     byId('data').textContent = '';
     gate.hidden = true;
     app.hidden = false;
