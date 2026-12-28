@@ -111,23 +111,124 @@ function monthlyChart(ms,d,c){
     return '<div class="bar '+(x===left?'earlier':'later')+'" title="'+E(title)+'" style="height:'+((value??0)/max*85)+'%">'+(value?'<span>'+E(mf(value))+'</span>':'')+'</div>';
   }).join('')+'</div><div class="barlabel">'+names[m]+'</div></div>').join('');
 }
-function overview(){occupancyPanel();let d=S.date,c=comp(),p=previous(),ms=S.month==='all'?months:[Number(S.month)];monthlyChart(ms,d,c);let gs=Object.keys(current().partner).filter(g=>g!=='Grand Total');$('mix').innerHTML=mix([['Директни','direct'],['Booking.com','booking'],['ТО / пазари','to'],['Други OTA','ota'],['Други','other']].map(([n,k])=>[n,sum(gs.filter(g=>ch(g)===k).map(g=>v(d,'partner',g,S.month,0)))]),total(d));table('monthTable',['Месец','RN','Сравнение RN','Δ RN','Δ %','Pickup RN','Pickup LY','Приход','ADR','Заетост','Сравнение заетост','Δ п.п.'],[...ms.map(String),...(S.month==='all'?['all']:[])].map(m=>{let a=total(d,m),b=total(c,m),o=capacity(d,m),other=capacity(c,m);return {total:m==='all',cells:[m==='all'?'Общо':names[m],num(a),num(b),delta(a,b),'<span class="'+cls(diff(a,b))+'">'+pct(a,b)+'</span>',delta(a,total(p,m)),S.compare==='yoy'&&c?sign(diff(total(c,m),total(prevOf(c),m))):'—',money(total(d,m,2)),adr(total(d,m,3)),capText(o),capText(other),delta(o?.occ,other?.occ,x=>x.toFixed(1))]}}));requestAnimationFrame(trend)}
+function overview(){weeklyComment();occupancyPanel();let d=S.date,c=comp(),p=previous(),ms=S.month==='all'?months:[Number(S.month)];monthlyChart(ms,d,c);let gs=Object.keys(current().partner).filter(g=>g!=='Grand Total');$('mix').innerHTML=mix([['Директни','direct'],['Booking.com','booking'],['ТО / пазари','to'],['Други OTA','ota'],['Други','other']].map(([n,k])=>[n,sum(gs.filter(g=>ch(g)===k).map(g=>v(d,'partner',g,S.month,0)))]),total(d));table('monthTable',['Месец','RN','Сравнение RN','Δ RN','Δ %','Pickup RN','Pickup LY','Приход','ADR','Заетост','Сравнение заетост','Δ п.п.'],[...ms.map(String),...(S.month==='all'?['all']:[])].map(m=>{let a=total(d,m),b=total(c,m),o=capacity(d,m),other=capacity(c,m);return {total:m==='all',cells:[m==='all'?'Общо':names[m],num(a),num(b),delta(a,b),'<span class="'+cls(diff(a,b))+'">'+pct(a,b)+'</span>',delta(a,total(p,m)),S.compare==='yoy'&&c?sign(diff(total(c,m),total(prevOf(c),m))):'—',money(total(d,m,2)),adr(total(d,m,3)),capText(o),capText(other),delta(o?.occ,other?.occ,x=>x.toFixed(1))]}}));requestAnimationFrame(trend)}
 function trend(){let c=$('trend'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;let px=devicePixelRatio||1;c.width=w*px;c.height=h*px;let ctx=c.getContext('2d');ctx.scale(px,px);let a=available(),lo=+day(a[0]),hi=+day(a.at(-1));if(hi===lo)hi+=86400000;let now=a.map(d=>[d,total(d)]).filter(x=>x[1]!=null),p=available(S.season-1).map(d=>[add(d,364),total(d)]).filter(x=>x[1]!=null&&+day(x[0])>=lo&&+day(x[0])<=hi),max=Math.max(1,...now.map(x=>x[1]),...p.map(x=>x[1])),X=d=>55+(+day(d)-lo)/(hi-lo)*(w-75),Y=v=>h-32-v/max*(h-57);ctx.font='11px Segoe UI';for(let i=0;i<=4;i++){let y=Y(max*i/4);ctx.fillStyle='#50647b';ctx.textAlign='right';ctx.fillText(num(max*i/4),48,y+4);ctx.strokeStyle='#d3deec';ctx.beginPath();ctx.moveTo(55,y);ctx.lineTo(w-12,y);ctx.stroke()}for(let [data,col] of [[p,'#9db3cc'],[now,'#326ebb']]){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();data.forEach((v,i)=>i?ctx.lineTo(X(v[0]),Y(v[1])):ctx.moveTo(X(v[0]),Y(v[1])));ctx.stroke();data.forEach(([d,v])=>{ctx.beginPath();ctx.arc(X(d),Y(v),d===S.date?5:2.5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()})}ctx.fillStyle='#50647b';ctx.textAlign='center';let n=Math.min(6,a.length);for(let i=0;i<n;i++){let d=a[Math.round(i*(a.length-1)/Math.max(1,n-1))];ctx.fillText(dateFmt(d).slice(0,5),X(d),h-10)}}
 function groups(dim){if(dim==='partner')return [...ALL_PARTNERS];let c=comp();return [...new Set([...Object.keys(current()[dim]||{}),...Object.keys(c?D[c][dim]||{}:{})])].filter(g=>g!=='Grand Total')}
 function sortGroups(dim,g){return g.sort((a,b)=>{if(S.sort==='name')return a.localeCompare(b);let f=x=>S.sort==='pickup'?diff(v(S.date,dim,x,S.month,0),v(previous(),dim,x,S.month,0)):v(S.date,dim,x);return (f(b)??-Infinity)-(f(a)??-Infinity)})}
-function dimTable(dim,id,g){let d=S.date,c=comp(),p=previous(),t=v(d,dim,'Grand Total',S.month,0),rows=g.map(x=>{let a=v(d,dim,x,S.month,0),b=v(c,dim,x,S.month,0);return {key:dim==='partner'?x:null,cells:[E(display(x)),num(a),num(b),delta(a,b),'<span class="'+cls(diff(a,b))+'">'+pct(a,b)+'</span>',delta(a,v(p,dim,x,S.month,0)),S.compare==='yoy'&&c?sign(diff(b,v(prevOf(c),dim,x,S.month,0))):'—',share(a,t),share(b,v(c,dim,'Grand Total',S.month,0)),money(v(d,dim,x,S.month,2)),adr(v(d,dim,x,S.month,3))]}});if(current()[dim]?.['Grand Total']&&g.length===groups(dim).length){let b=v(c,dim,'Grand Total',S.month,0);rows.push({total:true,cells:['Общо',num(t),num(b),delta(t,b),pct(t,b),delta(t,v(p,dim,'Grand Total',S.month,0)),S.compare==='yoy'&&c?sign(diff(b,v(prevOf(c),dim,'Grand Total',S.month,0))):'—',t==null?'—':'100%',b==null?'—':'100%',money(v(d,dim,'Grand Total',S.month,2)),adr(v(d,dim,'Grand Total',S.month,3))]})}let el=table(id,['Група','RN '+dateFmt(d),'RN '+dateFmt(c),'Δ RN','Δ %','Pickup RN','Pickup LY','Дял сега','Дял сравнение','Приход','ADR'],rows);if(dim==='partner')el.querySelectorAll('[data-key]').forEach(r=>{let f=()=>{S.drill=r.dataset.key;partners();$('partnerMatrix').scrollIntoView({block:'nearest'})};r.onclick=f;r.onkeydown=e=>{if(e.key==='Enter'){f()}}})}
+function dimTable(dim,id,g,days){let d=S.date,c=comp(),p=previous(),t=v(d,dim,'Grand Total',S.month,0),rows=g.map(x=>{let a=v(d,dim,x,S.month,0),b=v(c,dim,x,S.month,0);return {key:dim==='partner'?x:null,cells:[E(display(x)),num(a),num(b),delta(a,b),'<span class="'+cls(diff(a,b))+'">'+pct(a,b)+'</span>',delta(a,v(p,dim,x,S.month,0)),S.compare==='yoy'&&c?sign(diff(b,v(prevOf(c),dim,x,S.month,0))):'—',share(a,t),share(b,v(c,dim,'Grand Total',S.month,0)),money(v(d,dim,x,S.month,2)),adr(v(d,dim,x,S.month,3))]}});if(current()[dim]?.['Grand Total']&&g.length===groups(dim).length){let b=v(c,dim,'Grand Total',S.month,0);rows.push({total:true,cells:['Общо',num(t),num(b),delta(t,b),pct(t,b),delta(t,v(p,dim,'Grand Total',S.month,0)),S.compare==='yoy'&&c?sign(diff(b,v(prevOf(c),dim,'Grand Total',S.month,0))):'—',t==null?'—':'100%',b==null?'—':'100%',money(v(d,dim,'Grand Total',S.month,2)),adr(v(d,dim,'Grand Total',S.month,3))]})}const stats=[];
+  if(dim==='partner')rows.forEach(row=>{
+    const key=row.key||'Grand Total';
+    const item=pickupStats(days,key,v(d,dim,key,S.month,0),v(p,dim,key,S.month,0));
+    stats.push(item);
+    row.cells.splice(5,1);
+    row.cells.splice(1,0,...pickupCells(item));
+  });
+  let el=table(id,['Група',...(dim==='partner'?pickupHeads:[]),'RN '+dateFmt(d),'RN '+dateFmt(c),'Δ RN','Δ %',...(dim==='partner'?[]:['Pickup RN']),'Pickup LY','Дял сега','Дял сравнение','Приход','ADR'],rows);if(dim==='partner')showPickupDetails(el,stats);if(dim==='partner')el.querySelectorAll('[data-key]').forEach(r=>{let f=()=>{S.drill=r.dataset.key;partners();$('partnerMatrix').scrollIntoView({block:'nearest'})};r.onclick=f;r.onkeydown=e=>{if(e.key==='Enter'){f()}}})}
 function matrix(dim,id,g){let ms=S.month==='all'?months:[Number(S.month)], d=S.date,c=comp(),max=Math.max(1,...g.flatMap(x=>ms.map(m=>v(d,dim,x,String(m))??0)));table(id,['Група',...ms.map(x=>names[x]),'Общо за периода'],g.map(x=>({cells:[E(display(x)),...ms.map(m=>{let a=v(d,dim,x,String(m)),b=v(c,dim,x,String(m));return '<span class="heat" title="'+E(c?'Сравнение: '+mf(b)+' | Δ '+sign(diff(a,b),mf):'')+'" style="background:rgba(65,118,190,'+Math.max(0,Math.min(.6,(a??0)/max*.5))+')">'+E(mf(a))+'</span>'}),E(mf(v(d,dim,x)))]})))}
 
-function channelOverview(){let d=S.date,c=comp(),p=previous(),groups=[['Директни','direct'],['Booking.com','booking'],['ТО / пазари','to'],['Други OTA','ota'],['Други','other']];const f=(date,k)=>date?sum(ALL_PARTNERS.filter(g=>ch(g)===k).map(g=>v(date,'partner',g,S.month,0))):null;table('channelTable',['Канал','RN '+dateFmt(d),'RN '+dateFmt(c),'Δ RN','Δ %','Pickup RN','Дял сега','Дял сравнение'],groups.map(([n,k])=>{let a=f(d,k),b=f(c,k);return {cells:[n,num(a),num(b),delta(a,b),pct(a,b),delta(a,f(p,k)),share(a,total(d)),share(b,total(c))]}}))}
+const channelGroups=[['Директни','direct'],['Booking.com','booking'],['ТО / пазари','to'],['Други OTA','ota'],['Други','other']];
+const pickupHeads=['Спад','Ръст','Нетна промяна'];
+function dailyChanges(){
+  const before=D[previous()],after=current();
+  if(!before?.daily||!after.daily||!before.dailyCoverage||!after.dailyCoverage||
+     before.dailyCoverage.join()!==after.dailyCoverage.join())return null;
+  const byGroup=new Map();
+  for(const [index,report] of [before,after].entries()){
+    for(const [agent,date,,rn] of report.daily){
+      if(S.month!=='all'&&Number(date.slice(5,7))!==Number(S.month))continue;
+      for(const key of [agent,'channel:'+ch(agent),'Grand Total']){
+        if(!byGroup.has(key))byGroup.set(key,new Map());
+        const days=byGroup.get(key);
+        if(!days.has(date))days.set(date,[0,0]);
+        days.get(date)[index]+=rn;
+      }
+    }
+  }
+  return byGroup;
+}
+function pickupStats(days,key,now,prior){
+  const net=diff(now,prior);
+  const rows=days?[...(days.get(key)||[])].sort(([a],[b])=>a.localeCompare(b)):null;
+  // Do not attribute a change to days when the independent XLS totals disagree.
+  const valid=rows&&rows.reduce((s,[,v])=>s+v[0],0)===prior&&rows.reduce((s,[,v])=>s+v[1],0)===now;
+  const changes=valid?rows.filter(([,v])=>v[0]!==v[1]):null;
+  const movement=direction=>changes?changes.reduce((s,[,v])=>s+direction*Math.max(0,direction*(v[1]-v[0])),0):null;
+  return {net,changes,down:movement(-1),up:movement(1)};
+}
+function pickupCells(stats){
+  return [stats.down,stats.up,stats.net].map(x=>'<span class="'+cls(x)+'">'+sign(x)+'</span>');
+}
+function showPickupDetails(t,stats){
+  for(const [i,row] of [...t.tBodies[0].rows].entries()){
+    const item=stats[i];
+    if(!item?.changes?.length)continue;
+    const button=document.createElement('button');
+    button.type='button';button.className='pickup-toggle';
+    button.setAttribute('aria-expanded','false');
+    button.setAttribute('aria-label','Промени по дати: '+row.cells[0].textContent);
+    button.textContent='▸';
+    row.cells[0].prepend(button);
+    button.onkeydown=e=>e.stopPropagation();
+    button.onclick=e=>{
+      e.stopPropagation();
+      if(button.getAttribute('aria-expanded')==='true'){
+        row.nextElementSibling.remove();button.setAttribute('aria-expanded','false');button.textContent='▸';return;
+      }
+      const detail=row.parentNode.insertRow(row.sectionRowIndex+1);
+      detail.className='pickup-detail';
+      const cell=detail.insertCell();cell.colSpan=row.cells.length;
+      cell.innerHTML='<div class="pickup-days"><strong>Дата на престой</strong><strong>'+dateFmt(previous())+'</strong><strong>'+dateFmt(S.date)+'</strong><strong>Δ RN</strong>'+
+        item.changes.map(([date,[a,b]])=>'<span>'+dateFmt(date)+'</span><span>'+num(a)+'</span><span>'+num(b)+'</span>'+delta(b,a)).join('')+'</div>';
+      button.setAttribute('aria-expanded','true');button.textContent='▾';
+    };
+  }
+}
+function channelOverview(days){
+  const d=S.date,c=comp(),p=previous(),stats=[];
+  const f=(date,k)=>date?sum(ALL_PARTNERS.filter(g=>ch(g)===k).map(g=>v(date,'partner',g,S.month,0))):null;
+  const rows=channelGroups.map(([name,k])=>{
+    const a=f(d,k),b=f(c,k),item=pickupStats(days,'channel:'+k,a,f(p,k));
+    stats.push(item);
+    return {cells:[name,...pickupCells(item),num(a),num(b),delta(a,b),pct(a,b),share(a,total(d)),share(b,total(c))]};
+  });
+  const el=table('channelTable',['Канал',...pickupHeads,'RN '+dateFmt(d),'RN '+dateFmt(c),'Δ RN','Δ %','Дял сега','Дял сравнение'],rows);
+  showPickupDetails(el,stats);
+  $('pickupPeriod').textContent=p?'Спрямо '+dateFmt(p)+' · '+dateFmt(d):'Няма предходна справка за сезона';
+  $('pickupNote').textContent='Спадът и ръстът са по дати на престой, не брой анулации. Тире означава липсваща или несъвпадаща дневна разбивка.';
+}
+function weeklyComment(){
+  const p=previous(),d=S.date,box=$('weeklyComment');
+  const label=S.month==='all'?'Цял сезон':names[S.month];
+  $('weeklyPeriod').textContent=label+' · '+(p?dateFmt(p)+' → ':'')+dateFmt(d);
+  if(!p){box.textContent='Първа справка за сезона. Няма предходна дата за сравнение.';return;}
+  const rn=diff(total(d),total(p)),rev=diff(total(d,S.month,2),total(p,S.month,2)),rate=diff(total(d,S.month,3),total(p,S.month,3));
+  const parts=[rn==null?'Няма съпоставими нощувки.':rn===0?'Броят на нощувките остава без промяна.':'Записаните нощувки '+(rn>0?'нарастват':'намаляват')+' с '+num(Math.abs(rn))+' до '+num(total(d))+'.'];
+  if(rev!=null)parts.push('Нетен приход: '+sign(rev,money)+'.');
+  if(rate!=null)parts.push('ADR: '+sign(rate,adr)+'.');
+  const movements=ALL_PARTNERS.map(g=>[g,diff(v(d,'partner',g,S.month,0),v(p,'partner',g,S.month,0))]).filter(([,n])=>n!=null&&n!==0).sort((a,b)=>b[1]-a[1]);
+  const top=movements[0],bottom=movements.at(-1);
+  if(top?.[1]>0)parts.push('Най-голям ръст: '+display(top[0])+' ('+sign(top[1])+' нощувки).');
+  if(bottom?.[1]<0){
+    const key=bottom[0];
+    const change=pickupStats(dailyChanges(),key,v(d,'partner',key,S.month,0),v(p,'partner',key,S.month,0));
+    parts.push('Най-голям спад: '+display(key)+' ('+sign(bottom[1])+' нощувки).');
+    if(change.up>0)parts.push('При този канал спадът от '+num(-change.down)+' нощувки по едни дати е частично компенсиран от '+num(change.up)+' повече по други.');
+  }
+  if(S.month==='all'){
+    const monthly=months.map(m=>[m,diff(total(d,String(m)),total(p,String(m)))]).filter(([,n])=>n!=null&&n!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+    if(monthly.length)parts.push('Най-голяма промяна по месеци: '+names[monthly[0][0]]+' ('+sign(monthly[0][1])+' нощувки).');
+  }
+  box.textContent=parts.join(' ');
+}
 
-function partners(){channelOverview();buttons('channels',[['all','Всички'],['direct','Директни'],['booking','Booking.com'],['to','ТО / пазари'],['ota','Други OTA'],['other','Други']],S.channel,k=>{S.channel=k;S.drill=null;partners()});buttons('sort',[['desc','По стойност'],['pickup','По Pickup'],['name','А–Я']],S.sort,k=>{S.sort=k;partners()});let g=sortGroups('partner',groups('partner').filter(x=>(S.channel==='all'||ch(x)===S.channel)&&x.toLowerCase().includes(S.search.toLowerCase())));dimTable('partner','partnerTable',g);matrix('partner','partnerMatrix',S.drill&&g.includes(S.drill)?[S.drill]:g)}
+function partners(){const days=dailyChanges();channelOverview(days);buttons('channels',[['all','Всички'],['direct','Директни'],['booking','Booking.com'],['to','ТО / пазари'],['ota','Други OTA'],['other','Други']],S.channel,k=>{S.channel=k;S.drill=null;partners()});buttons('sort',[['desc','По стойност'],['pickup','По Pickup'],['name','А–Я']],S.sort,k=>{S.sort=k;partners()});let g=sortGroups('partner',groups('partner').filter(x=>(S.channel==='all'||ch(x)===S.channel)&&x.toLowerCase().includes(S.search.toLowerCase())));dimTable('partner','partnerTable',g,days);matrix('partner','partnerMatrix',S.drill&&g.includes(S.drill)?[S.drill]:g)}
 $('search').oninput=e=>{S.search=e.target.value;S.drill=null;partners()};$('allMatrix').onclick=()=>{S.drill=null;partners()};
 function rooms(){let g=sortGroups('room',groups('room'));dimTable('room','roomTable',g);matrix('room','roomMatrix',g)}
 function segments(){let g=groups('segment');$('segmentMix').innerHTML=mix(g.map(x=>[display(x),v(S.date,'segment',x,S.month,0)]),v(S.date,'segment','Grand Total',S.month,0));dimTable('segment','segmentTable',g);matrix('segment','segmentMatrix',g)}
 function daily(){let a=current(),data=a.daily||[],ps=[...new Set(data.map(r=>r[0]))].sort(),rs=[...new Set(data.map(r=>r[2]))].sort();buttons('dailyPartners',[['all','Всички'],...ps.map(x=>[x,x])],S.dp,v=>{S.dp=v;daily()});buttons('dailyRooms',[['all','Всички'],...rs.map(x=>[x,x])],S.dr,v=>{S.dr=v;daily()});let rows=data.filter(r=>(S.dp==='all'||r[0]===S.dp)&&(S.dr==='all'||r[2]===S.dr)&&(S.month==='all'||Number(r[1].slice(5,7))===Number(S.month))),agg=new Map;for(let r of rows){let k=S.group?r[0]+' | '+r[2]:r[1],a=agg.get(k)||[0,0,0];for(let i=0;i<3;i++)a[i]+=r[3+i];agg.set(k,a)}$('dailyTotal').textContent='Нощувки: '+(a.daily?num(rows.reduce((n,r)=>n+r[3],0)):'—');$('dailyCoverage').textContent=a.dailyCoverage?'Покритие: '+a.dailyCoverage.map(dateFmt).join(' – '):'Няма AgentsRanking за тази дата.';$('dailyView').textContent=S.group?'Покажи по дни':'Покажи по ТО / стая';table('dailyTable',[S.group?'ТО / Стая':'Дата на престой','Общо RN','Резервирани RN','Реализирани RN'],[...agg].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,x])=>({cells:[E(S.group?k:dateFmt(k)),...x.map(num)]})))}
 $('dailyView').onclick=()=>{S.group=!S.group;daily()};
 function history(){let a=available(),t=table('historyTable',['Дата','Източник','RN','Pickup RN','Приход','ADR'],a.slice().reverse().map(d=>({key:d,cells:[dateFmt(d),E(D[d].source),num(total(d)),sign(diff(total(d),total(a[a.indexOf(d)-1]))),money(total(d,S.month,2)),adr(total(d,S.month,3))]})));t.querySelectorAll('[data-key]').forEach(r=>r.onclick=()=>choose(r.dataset.key))}
-$('export').onclick=()=>{let id={overview:'monthTable',partners:'partnerTable',rooms:'roomTable',segments:'segmentTable',daily:'dailyTable',history:'historyTable'}[S.tab],csv=Array.from($(id).rows,r=>Array.from(r.cells,c=>'"'+c.innerText.replace(/"/g,'""')+'"').join(';')).join('\r\n'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=hotel+'-'+S.tab+'-'+S.date+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('export').onclick=()=>{let id={overview:'monthTable',partners:'partnerTable',rooms:'roomTable',segments:'segmentTable',daily:'dailyTable',history:'historyTable'}[S.tab],csv=Array.from($(id).rows).filter(r=>!r.classList.contains('pickup-detail')).map(r=>Array.from(r.cells,c=>'"'+c.innerText.replace(/"/g,'""')+'"').join(';')).join('\r\n'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=hotel+'-'+S.tab+'-'+S.date+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 function render(){
   const target=$(S.tab).querySelector('.chart-tools, .matrix-tools');
   if(target && $('metrics').parentElement!==target)target.prepend($('metrics'));
