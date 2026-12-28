@@ -71,3 +71,13 @@ button.on{color:#133d6c;background:var(--active);border-color:#6a9cdb;box-shadow
 .pickup-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 10px;width:460px;text-align:right;font-size:12px;padding:4px 0}
 .pickup-days :nth-child(4n+1){text-align:left}
 @media(max-width:600px){.pickup-days{width:260px;gap:6px 4px;font-size:11px}.pickup-days strong{white-space:normal}.pickup-days{grid-template-columns:1.35fr 1.15fr 1.15fr .7fr}}
+.weekly-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 24px}
+.weekly-metrics p{margin:0;line-height:1.55}
+.weekly-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:14px}
+.weekly-lists h3{margin:0 0 5px;font-size:14px;color:#21476d}
+.weekly-lists h3:not(:first-child){margin-top:12px}
+.weekly-lists ul{list-style:none;padding:0;margin:0}
+.weekly-lists li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.weekly-lists li span:first-child{overflow-wrap:anywhere}
+.weekly-lists li>:last-child{white-space:nowrap}
+@media(max-width:760px){.weekly-metrics,.weekly-lists{grid-template-columns:minmax(0,1fr);gap:10px}}
