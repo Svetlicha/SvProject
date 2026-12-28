@@ -28,6 +28,7 @@
   const appShell = document.getElementById('appShell');
   const config = window.SV_SUPABASE_CONFIG || {};
   const analytics = document.body.dataset.svApp === 'analytics';
+  const reviews = document.body.dataset.svApp === 'reviews';
   let client = null;
   let appStarted = false;
   let statusResetTimer = null;
@@ -284,8 +285,9 @@
     setError('');
 
     try {
-      if (analytics) {
-        await window.openSalesAnalytics(client, session.user.id);
+      if (analytics || reviews) {
+        if (reviews) await window.openHotelReviews(client, session.user.id);
+        else await window.openSalesAnalytics(client, session.user.id);
         appShell.hidden = false;
         appShell.removeAttribute('inert');
         document.body.classList.remove('sv-auth-pending');
@@ -409,7 +411,7 @@
     setupRememberLogin();
     renderIcons();
 
-    if (!validConfig() || !window.supabase || (!analytics && !window.SVStateStore)) {
+    if (!validConfig() || !window.supabase || (!analytics && !reviews && !window.SVStateStore)) {
       setBusy(false, 'Вход');
       setError('Защитената връзка още не е конфигурирана.');
       return;
