@@ -53,8 +53,8 @@ async function googleReviews(location: string, since: number){
     score=data.averageRating??null;
     const batch=data.reviews??[];
     for(const r of batch){
-      if(r.comment&&Date.parse(r.createTime)>=since)reviews.push({
-        id:r.reviewId,date:r.createTime,text:r.comment,score:['','ONE','TWO','THREE','FOUR','FIVE'].indexOf(r.starRating)||null
+      if((r.comment||r.starRating)&&Date.parse(r.createTime)>=since)reviews.push({
+        id:r.reviewId,date:r.createTime,text:r.comment,author:r.reviewer?.displayName??'',score:['','ONE','TWO','THREE','FOUR','FIVE'].indexOf(r.starRating)||null
       });
     }
     if(!data.nextPageToken||batch.some((r:{updateTime:string})=>Date.parse(r.updateTime)<since))return {score,reviews};
@@ -80,8 +80,10 @@ async function bookingReviews(property: string, since: number){
     for(const r of batch){
       const date=r.created_timestamp?.replace(' ','T')+'Z';
       const {headline,positive,negative}=r.content||{};
-      if((headline||positive||negative)&&Date.parse(date)>=since)reviews.push({
-        id:r.review_id,date,title:headline,text:positive,negative,score:r.scoring?.review_score??null
+      if((headline||positive||negative||r.scoring?.review_score!=null)&&Date.parse(date)>=since)reviews.push({
+        id:r.review_id,date,title:headline,text:positive,negative,author:r.reviewer?.name??'',
+        score:r.scoring?.review_score??null,
+        details:Object.fromEntries(Object.entries({ 'Чистота':r.scoring?.clean,'Удобства':r.scoring?.facilities,'Местоположение':r.scoring?.location,'Обслужване':r.scoring?.services,'Персонал':r.scoring?.staff,'Цена и качество':r.scoring?.value }).filter(([,n])=>Number.isFinite(n)))
       });
     }
     if(!batch.length||!data.meta?.next_page)return {score,reviews};
