@@ -210,7 +210,8 @@ function weeklyComment(){
   const mailMatch=mail?.date&&priorMail?.date&&add(mail.date,-gap)===priorMail.date;
   const lastChange=y?diff(lastTotal,total(yp)):mailMatch?diff(lastTotal,priorMail.monthly?.[S.month]?.[0]):null;
   const count=value=>value==null?'—':value.toLocaleString('bg-BG',{useGrouping:'always'});
-  const nights=(value,amount)=>'<b class="'+cls(value)+'">'+sign(value,count)+'</b> '+period+' · общо <b>'+count(amount)+'</b>';
+  const scope=S.month==='all'?'за сезона':'за месеца';
+  const nights=(value,amount)=>'<b class="'+cls(value)+'">'+sign(value,count)+'</b> '+period+' или общо <b>'+count(amount)+' '+scope+'</b>';
   const finance=(i,fmt)=> {
     const value=total(d,S.month,i),previousValue=total(p,S.month,i);
     return '<b>'+fmt(value)+'</b>'+(value!=null&&previousValue!=null?' ('+delta(value,previousValue,fmt)+')':'');
