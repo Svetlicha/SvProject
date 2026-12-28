@@ -128,5 +128,8 @@ function daily(){let a=current(),data=a.daily||[],ps=[...new Set(data.map(r=>r[0
 $('dailyView').onclick=()=>{S.group=!S.group;daily()};
 function history(){let a=available(),t=table('historyTable',['Дата','Източник','RN','Pickup RN','Приход','ADR'],a.slice().reverse().map(d=>({key:d,cells:[dateFmt(d),E(D[d].source),num(total(d)),sign(diff(total(d),total(a[a.indexOf(d)-1]))),money(total(d,S.month,2)),adr(total(d,S.month,3))]})));t.querySelectorAll('[data-key]').forEach(r=>r.onclick=()=>choose(r.dataset.key))}
 $('export').onclick=()=>{let id={overview:'monthTable',partners:'partnerTable',rooms:'roomTable',segments:'segmentTable',daily:'dailyTable',history:'historyTable'}[S.tab],csv=Array.from($(id).rows,r=>Array.from(r.cells,c=>'"'+c.innerText.replace(/"/g,'""')+'"').join(';')).join('\r\n'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=hotel+'-'+S.tab+'-'+S.date+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-function render(){controls();seasonControls();kpis();({overview,partners,rooms,segments,daily,history}[S.tab])()}
+function render(){
+  const target=$(S.tab).querySelector('.chart-tools, .matrix-tools');
+  if(target && $('metrics').parentElement!==target)target.prepend($('metrics'));
+  controls();seasonControls();kpis();({overview,partners,rooms,segments,daily,history}[S.tab])()}
 window.addEventListener('resize',()=>{if(S.tab==='overview')trend()});render();
