@@ -62,7 +62,7 @@ window.openHotelReviews = async (client,owner) => {
     }
     for(const [p,label,max] of connected){
       const feed=current[p];
-      const rating=feed?.score??history[p]?.[0]?.score;
+      const rating=feed?.score??history[p]?.find(item=>item.score!=null)?.score;
       const title=label+' · '+(rating==null?'—':score(rating)+' / '+max);
       const b=button(title,p===active,unread(selected,p),()=>{active=p;markRead();render();});
       b.dataset.platform=p;list.append(b);
@@ -71,8 +71,9 @@ window.openHotelReviews = async (client,owner) => {
     for(const item of history[active]||[]){
       const article=element('article',null,'report-item');
       const head=element('div',null,'row');
-      head.append(element('strong','Обобщение от имейл','report-title'),element('time',date(item.reported_at),'report-date'));
-      article.append(head,element('p',item.summary));
+      const paragraphs=item.summary.split('\n');
+      head.append(element('strong',paragraphs.length>1?'Преразказани отзиви от имейл':'Обобщение от имейл','report-title'),element('time',date(item.reported_at),'report-date'));
+      article.append(head,...paragraphs.map(text=>element('p',text)));
       const link=element('a','Източник','report-link');
       const host=reportPlatforms[platforms.find(([key])=>key===active)[1].toLowerCase()][2];
       try{
