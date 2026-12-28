@@ -142,9 +142,11 @@ window.openHotelReviews = async (client,owner) => {
         }
         for(const item of readOriginals(entry)){
           // Keep the newest version when a later report adds the guest's rating.
-          const fingerprint=JSON.stringify([key,item.text,item.details,item.date,item.text?'':item.author]);
+          const base=JSON.stringify([key,item.text,item.details,item.date]);
+          const fingerprint=item.author?JSON.stringify([base,item.author]):base;
           if(shown.has(fingerprint))continue;
           shown.add(fingerprint);
+          shown.add(base);
           entries.push({platform,item,time:reviewTime(item.date,Date.parse(item.observedAt||entry.reported_at))});
         }
       }
