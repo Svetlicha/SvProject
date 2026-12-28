@@ -68,11 +68,11 @@ function originalReports(data,reported_at){
     const rating=n=>n==null||Number.isFinite(n)&&n>=0&&n<=maximum;
     if(!rating(score))throw new Error('Невалидна обща оценка.');
     const items=reviews.map(item=>{
-      const {text='',score=null,date='',details={},note=''}=item;
-      if(typeof text!=='string'||typeof date!=='string'||typeof note!=='string'||!rating(score)||!details||typeof details!=='object'||Array.isArray(details))throw new Error('Невалиден отзив.');
+      const {text='',score=null,date='',details={},note='',author='',observedAt=''}=item;
+      if(typeof author!=='string'||author.length>180||typeof observedAt!=='string'||typeof text!=='string'||typeof date!=='string'||typeof note!=='string'||!rating(score)||!details||typeof details!=='object'||Array.isArray(details))throw new Error('Невалиден отзив.');
       if(Object.entries(details).some(([label,value])=>!label.trim()||!Number.isFinite(value)||!rating(value)))throw new Error('Невалидна оценка по категория.');
       if(!text.trim()&&score==null&&!Object.keys(details).length)throw new Error('Липсва текст или оценка.');
-      return {text,score,date,details,note};
+      return {text,score,date,details,note,author,observedAt};
     });
     const summary=originalPrefix+JSON.stringify(items);
     if(summary.length>4000)throw new Error('Справката е твърде голяма за една група.');
