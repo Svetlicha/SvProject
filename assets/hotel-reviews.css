@@ -17,3 +17,9 @@
 #reviews-page #refreshReviews svg{width:18px;height:18px}
 #reviews-page .status{white-space:normal}
 @media(max-width:550px){#reviews-page .top .row{margin-left:0}#reviews-page .buttons button{font-size:13px;padding:8px 10px}}
+#reviews-page .report-link{color:#175ba4;font-size:13px;font-weight:600}
+#reviews-page .report-title{font-size:13px;color:var(--muted)}
+#reviews-page .report-date{white-space:nowrap}
+#reviews-page .report-item{border-left:3px solid #6d99d8;padding-left:14px}
+#reviews-page .top .row{max-width:100%}
+#reviews-page .status{overflow-wrap:anywhere;max-width:100%}
