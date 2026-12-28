@@ -6,7 +6,8 @@
   const update = byId('updateAnalytics');
   const local = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const codes = ['ALG','GRV','STM','AZR','MLN-S','MLN-W'];
-  let cloud = null, version = null;
+  let cloud = null, version = null, checking = false;
+  const status = byId('analyticsStatus');
 
   function validate(data) {
     if (!data?.hotels || !codes.every(code => {
@@ -36,7 +37,7 @@
     gate.hidden = true;
     app.hidden = false;
     update.hidden = !cloud;
-    if (cloud) byId('analyticsStatus').textContent = '● Supabase';
+    if (cloud) status.textContent = '● Supabase';
     window.dispatchEvent(new Event('resize'));
   }
 
@@ -61,6 +62,41 @@
     return data;
   }
 
+  async function checkForUpdates() {
+    if (checking || !version || input.disabled || document.hidden || app.hidden) return;
+    checking = true;
+    try {
+      const { data, error } = await cloud.client.from('sales_analytics').select('updated_at')
+        .eq('owner_id', cloud.owner).maybeSingle();
+      if (!error && data && data.updated_at !== version && !input.disabled) location.reload();
+    } catch { /* A temporary network error must not interrupt the current report. */ }
+    finally { checking = false; }
+  }
+
+  async function appendReports(incoming) {
+    const row = await readArchive();
+    if (!row || row.updated_at !== version) throw new Error('Има по-нов архив. Презареди страницата и опитай отново.');
+    const original = await unpack(row.archive);
+    let added = 0;
+    for (const code of codes) {
+      const hotel = original.hotels[code], next = incoming.hotels[code];
+      let files = 0;
+      for (const [date, report] of Object.entries(next.snapshots)) {
+        if (Object.hasOwn(hotel.snapshots, date)) continue;
+        hotel.snapshots[date] = report;
+        hotel.dates++;
+        added++;
+        if (report.source === 'XLS') {
+          files += 1 + Number(!!report.room?.['Grand Total']) +
+            Number(!!report.segment?.['Grand Total']) + Number(!!report.dailyCoverage);
+        }
+      }
+      hotel.files += files;
+    }
+    if (!added) return null;
+    return validate(original);
+  }
+
   window.openSalesAnalytics = async (client, owner) => {
     cloud = { client, owner };
     try {
@@ -68,6 +104,9 @@
       if (row) {
         version = row.updated_at;
         await activate(await unpack(row.archive));
+        window.addEventListener('focus', checkForUpdates);
+        document.addEventListener('visibilitychange', checkForUpdates);
+        setInterval(checkForUpdates, 60000);
       } else {
         message.textContent = 'Избери sales-analytics.local.json, за да запазиш справките в личния си профил в Supabase.';
         input.hidden = false;
@@ -101,18 +140,25 @@
     input.disabled = update.disabled = true;
     error.textContent = '';
     try {
-      const data = validate(JSON.parse(await file.text()));
+      let data = validate(JSON.parse(await file.text()));
       if (!cloud) return await activate(data);
-      if (version && !confirm('Да заменя ли текущия архив на Sales Analytics в Supabase с избрания файл?')) return;
-      const status = app.hidden ? message : byId('analyticsStatus');
-      status.textContent = 'Записвам и проверявам архива в Supabase…';
+      const progress = app.hidden ? message : status;
+      progress.textContent = 'Проверявам справките…';
+      if (version) {
+        data = await appendReports(data);
+        if (!data) {
+          progress.textContent = 'Няма нови дати. Запазените справки не са променени.';
+          return;
+        }
+      }
+      progress.textContent = 'Записвам и проверявам архива в Supabase…';
       await upload(data);
       if (app.hidden) await activate(data);
       else location.reload();
     } catch (reason) {
       const text = reason instanceof SyntaxError ? 'Невалиден JSON файл.' : reason.message || 'Неуспешно зареждане.';
       if (app.hidden) error.textContent = text;
-      else { byId('analyticsStatus').textContent = '● Supabase'; alert(text); }
+      else status.textContent = text;
     } finally {
       input.value = '';
       input.disabled = update.disabled = false;
