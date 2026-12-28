@@ -45,6 +45,7 @@
 #reviews-page [data-source=google] .review-score{background:#e8f0fe;color:#185abc}
 #reviews-page [data-source=holidaycheck] .review-score{background:#e1f3fc;color:#005984}
 #reviews-page [data-source=tripadvisor] .review-score{background:#d4f6e8;color:#075b44}
+#reviews-page [data-source] .review-score-missing{background:#edf1f6;color:#596b82}
 #reviews-page .review-brand{display:flex;justify-content:center;align-items:center;width:108px;flex:none;font-weight:700;font-size:13px;color:#204e81}
 #reviews-page .review-brand img{width:100%;height:auto;display:block}
 #reviews-page [data-source=google] .review-brand img{width:78px}
