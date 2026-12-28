@@ -1,0 +1,41 @@
+<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SV Project | Отзиви</title>
+<link rel="stylesheet" href="assets/sales-analytics.css?v=weekly-1">
+<link rel="stylesheet" href="assets/supabase-auth.css?v=20260824-auth-retry-1">
+<link rel="stylesheet" href="assets/hotel-reviews.css?v=1">
+</head><body id="reviews-page" class="sv-auth-pending" data-sv-app="reviews">
+<div id="svLoginGate" class="sv-login-gate">
+  <form class="sv-login-panel" id="svLoginForm" autocomplete="on">
+    <div class="sv-login-mark" aria-hidden="true">SV</div><h1>Вход</h1>
+    <div class="sv-login-field"><label for="svLoginUsername">Имейл</label><input id="svLoginUsername" type="email" name="username" autocomplete="username" required></div>
+    <div class="sv-login-field"><label for="svLoginPassword">Парола</label><div class="sv-password-wrap">
+      <input id="svLoginPassword" type="password" name="password" autocomplete="current-password" required>
+      <button class="sv-password-toggle" id="svPasswordToggle" type="button" aria-label="Покажи паролата" aria-pressed="false"><i data-lucide="eye"></i></button>
+    </div></div>
+    <label class="sv-login-remember"><input id="svRememberLogin" type="checkbox" checked>Запомни ме</label>
+    <button class="sv-login-submit" id="svLoginSubmit" type="submit">Вход</button>
+    <p class="sv-login-error" id="svLoginError" role="alert"></p>
+  </form>
+</div>
+<div id="appShell" hidden inert>
+<main>
+<header class="top">
+  <div class="brand"><div class="logo">SV</div><strong>SV Project</strong></div>
+  <div class="row"><a class="back-link" id="backLink" href="index.html">← SV Project</a>
+    <div class="status" id="reviewsStatus" role="status"></div>
+    <button id="refreshReviews" type="button" aria-label="Обнови отзивите" title="Обнови отзивите"><i data-lucide="refresh-cw" aria-hidden="true"></i></button>
+  </div>
+</header>
+<h1>Отзиви</h1>
+<div id="hotels" class="buttons reviews-head" role="group" aria-label="Хотел"></div>
+<section class="panel">
+  <div class="head"><h2 id="hotelName"></h2><span class="chip">Последни 30 дни</span></div>
+  <div id="platforms" class="buttons" role="group" aria-label="Платформа"></div>
+  <div id="reviewsList"></div>
+</section>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script src="assets/supabase-config.js?v=20260823-1"></script>
+<script src="assets/hotel-reviews.js?v=1"></script>
+<script src="assets/supabase-auth.js?v=reviews-1"></script>
+</body></html>
