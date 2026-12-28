@@ -197,28 +197,43 @@ function channelOverview(days){
   $('pickupNote').textContent='Спадът и ръстът са по дати на престой, не брой анулации. Тире означава липсваща или несъвпадаща дневна разбивка.';
 }
 function weeklyComment(){
-  const p=previous(),d=S.date,box=$('weeklyComment');
+  const p=previous(),d=S.date,y=prior(),yp=prevOf(y),box=$('weeklyComment');
   const label=S.month==='all'?'Цял сезон':names[S.month];
   $('weeklyPeriod').textContent=label+' · '+(p?dateFmt(p)+' → ':'')+dateFmt(d);
-  if(!p){box.textContent='Първа справка за сезона. Няма предходна дата за сравнение.';return;}
-  const rn=diff(total(d),total(p)),rev=diff(total(d,S.month,2),total(p,S.month,2)),rate=diff(total(d,S.month,3),total(p,S.month,3));
-  const parts=[rn==null?'Няма съпоставими нощувки.':rn===0?'Броят на нощувките остава без промяна.':'Записаните нощувки '+(rn>0?'нарастват':'намаляват')+' с '+num(Math.abs(rn))+' до '+num(total(d))+'.'];
-  if(rev!=null)parts.push('Нетен приход: '+sign(rev,money)+'.');
-  if(rate!=null)parts.push('ADR: '+sign(rate,adr)+'.');
-  const movements=ALL_PARTNERS.map(g=>[g,diff(v(d,'partner',g,S.month,0),v(p,'partner',g,S.month,0))]).filter(([,n])=>n!=null&&n!==0).sort((a,b)=>b[1]-a[1]);
-  const top=movements[0],bottom=movements.at(-1);
-  if(top?.[1]>0)parts.push('Най-голям ръст: '+display(top[0])+' ('+sign(top[1])+' нощувки).');
-  if(bottom?.[1]<0){
-    const key=bottom[0];
-    const change=pickupStats(dailyChanges(),key,v(d,'partner',key,S.month,0),v(p,'partner',key,S.month,0));
-    parts.push('Най-голям спад: '+display(key)+' ('+sign(bottom[1])+' нощувки).');
-    if(change.up>0)parts.push('При този канал спадът от '+num(-change.down)+' нощувки по едни дати е частично компенсиран от '+num(change.up)+' повече по други.');
-  }
-  if(S.month==='all'){
-    const monthly=months.map(m=>[m,diff(total(d,String(m)),total(p,String(m)))]).filter(([,n])=>n!=null&&n!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-    if(monthly.length)parts.push('Най-голяма промяна по месеци: '+names[monthly[0][0]]+' ('+sign(monthly[0][1])+' нощувки).');
-  }
-  box.textContent=parts.join(' ');
+  const gap=p?(day(d)-day(p))/86400000:null;
+  const period=gap===7?'за седмицата':gap?'за '+gap+' дни':'за периода';
+  const rn=total(d),change=diff(rn,total(p));
+  const mail=current().priorMail;
+  const lastDate=y||mail?.date;
+  const lastTotal=y?total(y):mail?.monthly?.[S.month]?.[0];
+  const priorMail=D[p]?.priorMail;
+  const mailMatch=mail?.date&&priorMail?.date&&add(mail.date,-gap)===priorMail.date;
+  const lastChange=y?diff(lastTotal,total(yp)):mailMatch?diff(lastTotal,priorMail.monthly?.[S.month]?.[0]):null;
+  const count=value=>value==null?'—':value.toLocaleString('bg-BG',{useGrouping:'always'});
+  const nights=(value,amount)=>'<b class="'+cls(value)+'">'+sign(value,count)+'</b> '+period+' · общо <b>'+count(amount)+'</b>';
+  const finance=(i,fmt)=> {
+    const value=total(d,S.month,i),previousValue=total(p,S.month,i);
+    return '<b>'+fmt(value)+'</b>'+(value!=null&&previousValue!=null?' ('+delta(value,previousValue,fmt)+')':'');
+  };
+  const movements=ALL_PARTNERS.map(g=>[g,diff(v(d,'partner',g,S.month,0),v(p,'partner',g,S.month,0))])
+    .filter(([,n])=>n!=null&&n!==0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const gains=movements.filter(([,n])=>n>0);
+  const losses=movements.filter(([,n])=>n<0);
+  const list=items=>items.map(([name,value])=>'<li><span>'+E(display(name))+'</span><b class="'+cls(value)+'">'+sign(value)+'</b></li>').join('');
+  const monthRows=months.map(m=>{
+    const value=total(d,String(m)),movement=diff(value,total(p,String(m)));
+    return '<li><span>'+names[m]+'</span><span><b class="'+cls(movement)+'">'+sign(movement,count)+'</b> ('+count(value)+')</span></li>';
+  }).join('');
+  const noGains=!p?'Първа справка за сезона.':!current().partner['Grand Total']||!D[p].partner['Grand Total']?'Няма съпоставима разбивка.':'Няма отчетен ръст.';
+  box.innerHTML='<div class="weekly-metrics">'+
+    '<p><strong>Нощувки:</strong> '+nights(change,rn)+'</p>'+
+    '<p><strong>Миналата година'+(lastDate?' · '+dateFmt(lastDate):'')+':</strong> '+nights(lastChange,lastTotal)+'</p>'+
+    '<p><strong>Нетен приход:</strong> '+finance(2,money)+'</p>'+
+    '<p><strong>ADR:</strong> '+finance(3,adr)+'</p></div>'+
+    '<div class="weekly-lists"><div><h3>ТО и канали с ръст</h3>'+
+    (gains.length?'<ul>'+list(gains)+'</ul>':'<p class="muted">'+noGains+'</p>')+
+    (losses.length?'<h3>ТО и канали със спад</h3><ul>'+list(losses)+'</ul>':'')+
+    '</div><div><h3>Промяна по месеци (общо)</h3><ul>'+monthRows+'</ul></div></div>';
 }
 
 function partners(){const days=dailyChanges();channelOverview(days);buttons('channels',[['all','Всички'],['direct','Директни'],['booking','Booking.com'],['to','ТО / пазари'],['ota','Други OTA'],['other','Други']],S.channel,k=>{S.channel=k;S.drill=null;partners()});buttons('sort',[['desc','По стойност'],['pickup','По Pickup'],['name','А–Я']],S.sort,k=>{S.sort=k;partners()});let g=sortGroups('partner',groups('partner').filter(x=>(S.channel==='all'||ch(x)===S.channel)&&x.toLowerCase().includes(S.search.toLowerCase())));dimTable('partner','partnerTable',g,days);matrix('partner','partnerMatrix',S.drill&&g.includes(S.drill)?[S.drill]:g)}
