@@ -61,3 +61,6 @@ button.on{color:#133d6c;background:var(--active);border-color:#6a9cdb;box-shadow
 #chart .bar{width:46%}
 #chart .bar span{font-variant-numeric:tabular-nums}
 #chart .bar[title$="€"] span{font-size:9px}
+.chart-tools{justify-content:space-between;margin-bottom:12px}
+#partners .head,#rooms .head,#segments .head{flex-wrap:wrap}
+.matrix-tools{gap:8px}
