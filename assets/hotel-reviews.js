@@ -10,6 +10,38 @@ function element(tag,text,cls){
   return node;
 }
 
+function reviewRow(item,max){
+  const article=element('article',null,'review-row');
+  const categories=Object.entries(item.details||{});
+  const rating=item.score!=null?score(item.score)+' / '+max:null;
+  const copy=[item.title,item.text,item.negative].filter(Boolean).join('\n');
+  const ratings=categories.map(([name,value])=>name+': '+value+'/'+max);
+  const expanded=!!(categories.length||item.note||item.date);
+  const line=element(expanded?'button':'div',null,'review-line');
+  if(expanded){
+    line.type='button';
+    line.setAttribute('aria-expanded','false');
+    line.append(element('span','›','review-arrow'));
+  }
+  if(copy)line.append(element('span',copy,'review-text'));
+  if(rating)line.append(element('strong',rating,'review-score'));
+  if(!copy&&!rating)line.append(element('strong',ratings.join(' · '),'review-score'));
+  article.append(line);
+  if(expanded){
+    const detail=element('div',null,'review-details');
+    detail.hidden=true;
+    if(item.date)detail.append(element('span',item.date));
+    for(const text of ratings)detail.append(element('span',text));
+    if(item.note)detail.append(element('span',item.note));
+    line.onclick=()=>{
+      detail.hidden=!detail.hidden;
+      line.setAttribute('aria-expanded',String(!detail.hidden));
+    };
+    article.append(detail);
+  }
+  return article;
+}
+
 window.openHotelReviews = async (client,owner) => {
   let selected='MLN', active=null, feeds={}, reports={}, busy=false;
   const fresh=new Map();
@@ -68,7 +100,24 @@ window.openHotelReviews = async (client,owner) => {
       b.dataset.platform=p;list.append(b);
     }
     if(!active)return;
-    for(const item of history[active]||[]){
+    const max=platforms.find(([key])=>key===active)[2];
+    const entries=history[active]||[],feed=current[active];
+    const shown=new Set();
+    function show(item){
+      const fingerprint=JSON.stringify([item.text,item.score,item.details,item.date]);
+      if(shown.has(fingerprint))return;
+      shown.add(fingerprint);
+      output.append(reviewRow(item,max));
+    }
+    for(const item of feed?.reviews||[])show({...item,date:date(item.date)});
+    for(const entry of entries)for(const item of readOriginals(entry))show(item);
+    const summaries=entries.filter(item=>!item.summary.startsWith(originalPrefix));
+    if(!shown.size)output.append(element('p',feed?.error?'Временно няма достъп до отзивите.':'Няма оригинални отзиви.','muted'));
+    if(!summaries.length)return;
+    const archive=element('details',null,'mail-reports');
+    archive.append(element('summary','Справки от имейл ('+summaries.length+')'));
+    output.append(archive);
+    for(const item of summaries){
       const article=element('article',null,'report-item');
       const head=element('div',null,'row');
       const paragraphs=item.summary.split('\n');
@@ -82,21 +131,7 @@ window.openHotelReviews = async (client,owner) => {
           link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';article.append(link);
         }
       }catch{}
-      output.append(article);
-    }
-    if(!current[active])return;
-    const feed=current[active];
-    if(feed.error){output.append(element('p','Временно няма достъп до отзивите от тази платформа.'));return;}
-    if(!feed.reviews.length&&!history[active])output.append(element('p','Няма коментари за последните 30 дни.','muted'));
-    for(const item of feed.reviews){
-      const article=element('article');
-      const head=element('div',null,'row');
-      head.append(element('strong',item.score!=null?score(item.score)+' / '+(active==='google'?5:10):'—'),element('time',date(item.date),'muted'));
-      article.append(head);
-      if(item.title)article.append(element('h3',item.title));
-      if(item.text)article.append(element('p',item.text));
-      if(item.negative)article.append(element('p',item.negative,'negative-note'));
-      output.append(article);
+      archive.append(article);
     }
   }
   async function readReports(){
@@ -129,7 +164,8 @@ window.openHotelReviews = async (client,owner) => {
       const saved=await readReports();
       if(!rows.every(row=>saved.some(item=>item.hotel===row.hotel&&item.platform===row.platform&&
         Date.parse(item.reported_at)===Date.parse(row.reported_at)&&item.summary===row.summary&&item.score===row.score)))throw new Error('Провери записа на справката.');
-      status.textContent='Проверени обобщения: '+rows.length;
+      const originals=rows.flatMap(readOriginals);
+      status.textContent=originals.length?'Проверени отзиви: '+originals.length:'Проверени обобщения: '+rows.length;
       selected=rows[0].hotel;active=rows[0].platform;
     }catch(error){
       status.textContent=error.code==='PGRST205'?'Таблицата за справки още не е активна.':error instanceof SyntaxError?'Невалиден JSON файл.':error instanceof Error?error.message:'Неуспешен импорт.';
