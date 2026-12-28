@@ -29,10 +29,40 @@
 #reviews-page .review-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 #reviews-page .review-score{flex-shrink:0;color:#154f93;font-variant-numeric:tabular-nums}
 #reviews-page .review-arrow{font-size:20px;line-height:1;color:#316cba;flex:none}
-#reviews-page [aria-expanded=true] .review-arrow{transform:rotate(90deg)}
+#reviews-page .review-line{white-space:normal}
 #reviews-page .review-details{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#425b77;padding:10px 24px 14px}
 #reviews-page .review-details[hidden]{display:none}
 #reviews-page .mail-reports{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 #reviews-page .mail-reports summary{cursor:pointer;color:#285d98;font-weight:600}
 #reviews-page .review-line .review-score:only-child,#reviews-page .review-arrow+.review-score{flex-shrink:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:480px){#reviews-page .review-line{gap:7px;padding:12px 4px}#reviews-page .review-score{font-size:13px}}
+#reviews-page #platforms{margin-bottom:20px}
+#reviews-page .review-line{gap:16px;align-items:center;padding:17px 10px}
+#reviews-page .review-content{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:1;min-width:0}
+#reviews-page .review-author{font-size:13px;font-weight:600;color:#52637b;white-space:normal;overflow-wrap:anywhere}
+#reviews-page .review-score{display:inline-grid;place-items:center;min-width:48px;min-height:44px;padding:5px 8px;border-radius:7px;background:#dfeafa;color:#194779;font-size:20px;font-weight:700}
+#reviews-page [data-source=booking] .review-score{background:#003580;color:#fff}
+#reviews-page [data-source=google] .review-score{background:#e8f0fe;color:#185abc}
+#reviews-page [data-source=holidaycheck] .review-score{background:#e1f3fc;color:#005984}
+#reviews-page [data-source=tripadvisor] .review-score{background:#d4f6e8;color:#075b44}
+#reviews-page .review-brand{display:flex;justify-content:center;align-items:center;width:108px;flex:none;font-weight:700;font-size:13px;color:#204e81}
+#reviews-page .review-brand img{width:100%;height:auto;display:block}
+#reviews-page [data-source=google] .review-brand img{width:78px}
+#reviews-page [data-source=tripadvisor] .review-brand{color:#075b44}
+#reviews-page .review-details{padding-left:12px}
+#reviews-page .review-arrow{width:16px;height:16px;line-height:14px;text-align:center}
+#reviews-page .review-line:not(button){padding-right:38px}
+@media(max-width:600px){
+  #reviews-page .review-line{gap:8px;padding:14px 0}
+  #reviews-page .review-brand{width:76px;font-size:11px}
+  #reviews-page [data-source=google] .review-brand img{width:58px}
+  #reviews-page .review-score{font-size:17px;min-width:36px;min-height:36px;padding:4px}
+  #reviews-page .review-line:not(button){padding-right:20px}
+}
+@media(max-width:420px){
+  #reviews-page .review-line{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:8px}
+  #reviews-page .review-score{grid-column:1;justify-self:start}
+  #reviews-page .review-content{grid-column:1/-1;grid-row:2}
+  #reviews-page .review-brand{grid-column:2;grid-row:1}
+  #reviews-page .review-arrow{grid-column:3;grid-row:1}
+}
