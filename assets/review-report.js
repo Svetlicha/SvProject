@@ -51,8 +51,48 @@ function detailedReports(lines,reported_at){
   if(!rows.length)throw new Error('Няма разпознати справки.');
   return rows;
 }
+const originalFormat='sv-original-reviews-v1';
+const originalPrefix=originalFormat+':';
+function originalReports(data,reported_at){
+  if(data?.format!==originalFormat||!Array.isArray(data.reports)||!data.reports.length)throw new Error('Липсва оригинален текст на отзивите.');
+  const seen=new Set();
+  return data.reports.map(group=>{
+    const {hotel,platform,source_url,score=null,reviews}=group;
+    const source=Object.values(reportPlatforms).find(([key])=>key===platform);
+    const key=hotel+':'+platform;
+    if(!source||![...reportHotels.values()].includes(hotel)||seen.has(key)||!Array.isArray(reviews)||!reviews.length)throw new Error('Невалидна група отзиви.');
+    seen.add(key);
+    const [,maximum,host]=source;
+    const url=new URL(source_url);
+    if(url.protocol!=='https:'||!host.test(url.hostname)||url.username||url.password||url.port)throw new Error('Невалиден източник.');
+    const rating=n=>n==null||Number.isFinite(n)&&n>=0&&n<=maximum;
+    if(!rating(score))throw new Error('Невалидна обща оценка.');
+    const items=reviews.map(item=>{
+      const {text='',score=null,date='',details={},note=''}=item;
+      if(typeof text!=='string'||typeof date!=='string'||typeof note!=='string'||!rating(score)||!details||typeof details!=='object'||Array.isArray(details))throw new Error('Невалиден отзив.');
+      if(Object.entries(details).some(([label,value])=>!label.trim()||!Number.isFinite(value)||!rating(value)))throw new Error('Невалидна оценка по категория.');
+      if(!text.trim()&&score==null&&!Object.keys(details).length)throw new Error('Липсва текст или оценка.');
+      return {text,score,date,details,note};
+    });
+    const summary=originalPrefix+JSON.stringify(items);
+    if(summary.length>4000)throw new Error('Справката е твърде голяма за една група.');
+    return {hotel,platform,reported_at,score,summary,source_url:url.href};
+  });
+}
+function readOriginals(row){
+  if(!row.summary.startsWith(originalPrefix))return [];
+  try{
+    const items=JSON.parse(row.summary.slice(originalPrefix.length));
+    return Array.isArray(items)?items.filter(item=>item&&typeof item.text==='string'&&item.details&&typeof item.details==='object'):[];
+  }catch{return [];}
+}
 function parseReviewReport(raw){
   const {received,body}=raw;
+  const receivedDate=new Date(received);
+  if(raw.reviews||raw.format===originalFormat||typeof body==='string'&&body.trim().startsWith('{')){
+    const data=typeof body==='string'?JSON.parse(body):raw;
+    return originalReports(data,receivedDate.toISOString());
+  }
   const time=new Date(received);
   if(!Number.isFinite(+time)||typeof body!=='string'||body.length>100000)throw new Error('Невалидна справка.');
   const rows=[],seen=new Set();
