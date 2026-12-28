@@ -24,11 +24,10 @@ function reviewRow(item,platform){
     line.type='button';
     line.setAttribute('aria-expanded','false');
   }
-  if(rating!=null){
-    const value=element('strong',rating,'review-score');
-    value.setAttribute('aria-label',rating+' от '+max);
-    line.append(value);
-  }
+  const value=element('strong',rating??'—','review-score');
+  value.setAttribute('aria-label',rating==null?'Няма индивидуална оценка':rating+' от '+max);
+  if(rating==null)value.classList.add('review-score-missing');
+  line.append(value);
   const main=element('span',null,'review-content');
   if(copy)main.append(element('span',copy,'review-text'));
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
@@ -142,8 +141,8 @@ window.openHotelReviews = async (client,owner) => {
           continue;
         }
         for(const item of readOriginals(entry)){
-          // A later import may supply the author for an already stored comment.
-          const fingerprint=JSON.stringify([key,item.text,item.score,item.details,item.date]);
+          // Keep the newest version when a later report adds the guest's rating.
+          const fingerprint=JSON.stringify([key,item.text,item.details,item.date,item.text?'':item.author]);
           if(shown.has(fingerprint))continue;
           shown.add(fingerprint);
           entries.push({platform,item,time:reviewTime(item.date,Date.parse(item.observedAt||entry.reported_at))});
