@@ -18,7 +18,7 @@ function reviewRow(item,platform){
   const rating=item.score!=null?new Intl.NumberFormat('bg-BG',{maximumFractionDigits:1}).format(item.score):null;
   const copy=[item.title,item.text,item.negative].filter(Boolean).join('\n');
   const ratings=categories.map(([name,value])=>name+': '+value+'/'+max);
-  const expanded=!!(categories.length||item.note||item.date);
+  const expanded=!!(categories.length||item.note);
   const line=element(expanded?'button':'div',null,'review-line');
   if(expanded){
     line.type='button';
@@ -31,7 +31,11 @@ function reviewRow(item,platform){
   const main=element('span',null,'review-content');
   if(copy)main.append(element('span',copy,'review-text'));
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
-  if(item.author)main.append(element('span',item.author,'review-author'));
+  const meta=element('span',null,'review-meta');
+  if(item.author)meta.append(element('span',item.author,'review-author'));
+  const reviewDate=/^\d{4}-\d{2}-\d{2}$/.test(item.date)?item.date.split('-').reverse().join('.'):item.date;
+  meta.append(element('span',reviewDate||'Дата не е посочена','review-date'));
+  main.append(meta);
   line.append(main);
   const brand=element('span',null,'review-brand');
   if(key==='booking'||key==='google'){
@@ -46,7 +50,6 @@ function reviewRow(item,platform){
   if(expanded){
     const detail=element('div',null,'review-details');
     detail.hidden=true;
-    if(item.date)detail.append(element('span',item.date));
     for(const text of ratings)detail.append(element('span',text));
     if(item.note)detail.append(element('span',item.note));
     line.onclick=()=>{
@@ -142,6 +145,11 @@ window.openHotelReviews = async (client,owner) => {
         }
         for(const item of readOriginals(entry)){
           // Keep the newest version when a later report adds the guest's rating.
+          // A Booking score-only import can be followed by the full guest comment.
+          const bookingKey=key==='booking'&&item.author&&item.date&&item.score!=null
+            ?JSON.stringify([key,item.author,item.date,item.score]):null;
+          if(bookingKey&&!item.text&&shown.has(bookingKey))continue;
+          if(bookingKey)shown.add(bookingKey);
           const base=JSON.stringify([key,item.text,item.details,item.date]);
           const fingerprint=item.author?JSON.stringify([base,item.author]):base;
           if(shown.has(fingerprint))continue;
