@@ -23,3 +23,16 @@
 #reviews-page .report-item{border-left:3px solid #6d99d8;padding-left:14px}
 #reviews-page .top .row{max-width:100%}
 #reviews-page .status{overflow-wrap:anywhere;max-width:100%}
+#reviews-page .review-row{padding:0;border-top:1px solid var(--line)}
+#reviews-page .review-line{width:100%;display:flex;align-items:center;text-align:left;gap:12px;padding:14px 10px;border:0;border-radius:4px;background:transparent;box-shadow:none;color:var(--text);font-size:14px;font-weight:400;line-height:1.55}
+#reviews-page button.review-line:hover,#reviews-page button.review-line[aria-expanded=true]{background:#edf5ff}
+#reviews-page .review-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#reviews-page .review-score{flex-shrink:0;color:#154f93;font-variant-numeric:tabular-nums}
+#reviews-page .review-arrow{font-size:20px;line-height:1;color:#316cba;flex:none}
+#reviews-page [aria-expanded=true] .review-arrow{transform:rotate(90deg)}
+#reviews-page .review-details{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#425b77;padding:10px 24px 14px}
+#reviews-page .review-details[hidden]{display:none}
+#reviews-page .mail-reports{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+#reviews-page .mail-reports summary{cursor:pointer;color:#285d98;font-weight:600}
+#reviews-page .review-line .review-score:only-child,#reviews-page .review-arrow+.review-score{flex-shrink:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:480px){#reviews-page .review-line{gap:7px;padding:12px 4px}#reviews-page .review-score{font-size:13px}}
