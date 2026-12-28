@@ -1,6 +1,6 @@
 const reportHotels = new Map([
   ['ALGARA BEACH','ALG'],['GRAND VICTORIA','GRV'],['SAINT MINA','STM'],
-  ['VILLA AZURA','AZR'],['MALINA RESIDENCE','MLN']
+  ['VILLA AZURA','AZR'],['VILLA AZZURA','AZR'],['MALINA RESIDENCE','MLN']
 ]);
 const reportPlatforms = {
   'booking.com':['booking',10,/^www\.booking\.com$/],
@@ -8,6 +8,49 @@ const reportPlatforms = {
   'holidaycheck':['holidaycheck',6,/^www\.holidaycheck\.(de|at|ch)$/],
   'tripadvisor':['tripadvisor',5,/^www\.tripadvisor\.(com|co\.uk|bg)$/]
 };
+function detailedReports(lines,reported_at){
+  const rows=[];
+  let hotel=null;
+  const groups=new Map();
+  function flush(){
+    for(const entry of groups.values()){
+      if(!entry.source_url)continue;
+      const summary=entry.comments.join('\n');
+      if(!summary||summary.length>4000)throw new Error('Невалидно обобщение.');
+      rows.push({hotel,reported_at,platform:entry.platform,score:entry.score,summary,source_url:entry.source_url});
+    }
+    groups.clear();
+  }
+  for(const line of lines){
+    if(reportHotels.has(line.toUpperCase())){
+      flush();hotel=reportHotels.get(line.toUpperCase());continue;
+    }
+    if(!hotel)continue;
+    if(/^https:\/\//.test(line)){
+      const url=new URL(line);
+      if(url.username||url.password||url.port)throw new Error('Невалиден адрес.');
+      for(const entry of groups.values())if(entry.host.test(url.hostname))entry.source_url=url.href;
+      continue;
+    }
+    const match=line.match(/^(Booking\.com|Google|HolidayCheck|Tripadvisor)(?:,\s*(.+?))?\s+[—–]\s+(.+)$/i);
+    if(!match)continue;
+    const [platform,max,host]=reportPlatforms[match[1].toLowerCase()];
+    const group=groups.get(platform)||{platform,host,comments:[],score:null};
+    const rating=match[3].match(/обща оценка\s+(\d+(?:[.,]\d+)?)\s*\/\s*(\d+)/i);
+    if(rating){
+      group.score=Number(rating[1].replace(',','.'));
+      if(+rating[2]!==max||group.score>max)throw new Error('Невалидна оценка.');
+    }
+    const period=match[2]?.match(/^[а-я]+\s+20\d{2}/i)?.[0];
+    if(!/не успях да потвърдя|не успях да проверя|не е потвърден|остават непотвърдени/i.test(match[3])){
+      group.comments.push((period?period+' · ':'')+match[3]);
+    }else if(rating)group.comments.push('Обща оценка: '+rating[1]+' / '+max);
+    if(group.comments.length)groups.set(platform,group);
+  }
+  flush();
+  if(!rows.length)throw new Error('Няма разпознати справки.');
+  return rows;
+}
 function parseReviewReport(raw){
   const {received,body}=raw;
   const time=new Date(received);
@@ -15,6 +58,7 @@ function parseReviewReport(raw){
   const rows=[],seen=new Set();
   let hotel=null;
   const lines=body.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(lines.some(x=>/^(Booking\.com|Google|HolidayCheck|Tripadvisor)(?:,.*?)?\s+[—–]\s+/i.test(x)))return detailedReports(lines,time.toISOString());
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
     if(reportHotels.has(line.toUpperCase())){hotel=reportHotels.get(line.toUpperCase());continue;}
