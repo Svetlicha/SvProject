@@ -1,0 +1,19 @@
+#reviews-page main{max-width:1080px}
+#reviews-page .top{flex-wrap:wrap}
+#reviews-page .top .row{margin-left:auto}
+#reviews-page .back-link{white-space:nowrap}
+#reviews-page .panel{border-radius:8px}
+#reviews-page .buttons{gap:10px}
+#reviews-page .buttons button{display:inline-flex;align-items:center;gap:8px;min-height:40px}
+#reviews-page .new-dot{display:inline-block;width:10px;height:10px;background:#ed374d;border:1px solid white;border-radius:50%;box-shadow:0 0 0 1px #cf3047}
+#reviews-page .reviews-head{margin:22px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#reviews-page #reviewsList{margin-top:16px}
+#reviews-page article{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+#reviews-page article .row{justify-content:space-between}
+#reviews-page article p{margin:8px 0 0;white-space:pre-line}
+#reviews-page article h3{margin:9px 0 0;font-size:15px}
+#reviews-page .negative-note{color:#94384b}
+#reviews-page #refreshReviews{display:flex;align-items:center;justify-content:center;width:40px;height:40px}
+#reviews-page #refreshReviews svg{width:18px;height:18px}
+#reviews-page .status{white-space:normal}
+@media(max-width:550px){#reviews-page .top .row{margin-left:0}#reviews-page .buttons button{font-size:13px;padding:8px 10px}}
