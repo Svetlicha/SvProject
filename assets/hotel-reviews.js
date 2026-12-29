@@ -18,7 +18,7 @@ function reviewRow(item,platform){
   const rating=item.score!=null?new Intl.NumberFormat('bg-BG',{maximumFractionDigits:1}).format(item.score):null;
   const copy=[item.title,item.text,item.negative].filter(Boolean).join('\n');
   const ratings=categories.map(([name,value])=>name+': '+value+'/'+max);
-  const expanded=!!(categories.length||item.note);
+  const expanded=!!(categories.length||item.note||item.translation);
   const line=element(expanded?'button':'div',null,'review-line');
   if(expanded){
     line.type='button';
@@ -29,11 +29,11 @@ function reviewRow(item,platform){
   if(rating==null)value.classList.add('review-score-missing');
   line.append(value);
   const main=element('span',null,'review-content');
-  if(copy)main.append(element('span',copy,'review-text'));
+  if(copy)main.append(element('span',item.translation||copy,'review-text'));
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
   const meta=element('span',null,'review-meta');
   if(item.author)meta.append(element('span',item.author,'review-author'));
-  const reviewDate=/^\d{4}-\d{2}-\d{2}$/.test(item.date)?item.date.split('-').reverse().join('.'):item.date;
+  const reviewDate=/^\d{4}-\d{2}-\d{2}(T|$)/.test(item.date)?item.date.slice(0,10).split('-').reverse().join('.'):item.date;
   meta.append(element('span',reviewDate||'Дата не е посочена','review-date'));
   main.append(meta);
   line.append(main);
@@ -50,6 +50,7 @@ function reviewRow(item,platform){
   if(expanded){
     const detail=element('div',null,'review-details');
     detail.hidden=true;
+    if(item.translation)detail.append(element('span','Оригинал: '+copy,'review-text'));
     for(const text of ratings)detail.append(element('span',text));
     if(item.note)detail.append(element('span',item.note));
     line.onclick=()=>{
@@ -132,7 +133,7 @@ window.openHotelReviews = async (client,owner) => {
     }
     const visible=connected.filter(([key])=>combined||active===key);
     const entries=[],summaries=[];
-    const shown=new Set();
+    const shown=new Set(),booked=new Map();
     for(const platform of visible){
       const [key]=platform,feed=current[key];
       for(const item of feed?.reviews||[]){
@@ -144,6 +145,20 @@ window.openHotelReviews = async (client,owner) => {
           continue;
         }
         for(const item of readOriginals(entry)){
+          if(key==='booking'){
+            const day=JSON.stringify([item.date.slice(0,10),item.score]);
+            const name=item.author.trim().toLowerCase().replace(/^(.)\1/,'$1');
+            if(entry.archive){
+              const identity=JSON.stringify([item.date,item.author,item.score]);
+              if(shown.has(identity))continue;
+              shown.add(identity);
+              if(!booked.has(day))booked.set(day,new Set());
+              booked.get(day).add(name);
+              entries.push({platform,item,time:Date.parse(item.date)});
+              continue;
+            }
+            if([...booked.get(day)||[]].some(n=>n===name||n.startsWith(name+' ')||name.startsWith(n+' ')))continue;
+          }
           // Keep the newest version when a later report adds the guest's rating.
           // A Booking score-only import can be followed by the full guest comment.
           const bookingKey=key==='booking'&&item.author&&item.date&&item.score!=null
@@ -160,7 +175,15 @@ window.openHotelReviews = async (client,owner) => {
       }
     }
     entries.sort((a,b)=>b.time-a.time);
-    output.append(...entries.map(({item,platform})=>reviewRow(item,platform)));
+    let offset=0;
+    const more=element('button','Още отзиви','reviews-more');
+    const appendPage=()=>{
+      more.remove();
+      output.append(...entries.slice(offset,offset+100).map(({item,platform})=>reviewRow(item,platform)));
+      offset+=100;
+      if(offset<entries.length)output.append(more);
+    };
+    more.type='button';more.onclick=appendPage;appendPage();
     if(!entries.length)output.append(element('p','Няма оригинални отзиви.','muted'));
     if(!summaries.length)return;
     const archive=element('details',null,'mail-reports');
@@ -184,11 +207,16 @@ window.openHotelReviews = async (client,owner) => {
     }
   }
   async function readReports(){
-    const {data,error}=await client.from('hotel_review_reports').select('hotel,platform,reported_at,summary,score,source_url')
-      .eq('owner_id',owner).order('reported_at',{ascending:false}).limit(500);
-    if(error)throw error;
+    const data=[];
+    for(let start=0;;start+=500){
+      const {data:page,error}=await client.from('hotel_review_reports').select('hotel,platform,reported_at,summary,score,source_url')
+        .eq('owner_id',owner).order('reported_at',{ascending:false}).order('hotel').order('platform').range(start,start+499);
+      if(error)throw error;
+      data.push(...page);
+      if(page.length<500)break;
+    }
     const history={};
-    for(const row of data){
+    for(const row of restoreArchives(data)){
       const group=history[row.hotel]??={};
       const items=group[row.platform]??=[];
       if(!items.some(x=>x.summary===row.summary&&x.score===row.score))items.push(row);
@@ -213,7 +241,7 @@ window.openHotelReviews = async (client,owner) => {
       const saved=await readReports();
       if(!rows.every(row=>saved.some(item=>item.hotel===row.hotel&&item.platform===row.platform&&
         Date.parse(item.reported_at)===Date.parse(row.reported_at)&&item.summary===row.summary&&item.score===row.score)))throw new Error('Провери записа на справката.');
-      const originals=rows.flatMap(readOriginals);
+      const originals=restoreArchives(rows).flatMap(readOriginals);
       status.textContent=originals.length?'Проверени отзиви: '+originals.length:'Проверени обобщения: '+rows.length;
       selected=rows[0].hotel;active='all';
     }catch(error){
