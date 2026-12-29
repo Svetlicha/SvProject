@@ -32,6 +32,8 @@
 #reviews-page .review-line{white-space:normal}
 #reviews-page .review-details{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#425b77;padding:10px 24px 14px}
 #reviews-page .review-details[hidden]{display:none}
+#reviews-page .review-details .review-text{flex-basis:100%}
+#reviews-page .reviews-more{display:block;margin:16px auto}
 #reviews-page .mail-reports{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 #reviews-page .mail-reports summary{cursor:pointer;color:#285d98;font-weight:600}
 #reviews-page .review-line .review-score:only-child,#reviews-page .review-arrow+.review-score{flex-shrink:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
