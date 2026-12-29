@@ -53,10 +53,46 @@ function detailedReports(lines,reported_at){
 }
 const originalFormat='sv-original-reviews-v1';
 const originalPrefix=originalFormat+':';
+const archiveFormat='sv-booking-archive-v1';
+const archivePrefix=archiveFormat+':';
+// Keep each database row below the existing 4000-character limit.
+function archiveRows(row,items){
+  const payload=JSON.stringify(items);
+  const parts=[];
+  for(let start=0;start<payload.length;){
+    let end=Math.min(start+3900,payload.length);
+    if(/[\uD800-\uDBFF]/.test(payload[end-1]))end--;
+    parts.push(payload.slice(start,end));
+    start=end;
+  }
+  const stamp=Date.parse(row.reported_at);
+  return parts.map((part,index)=>({...row,reported_at:new Date(stamp+index).toISOString(),
+    summary:archivePrefix+stamp+':'+index+':'+parts.length+':'+part}));
+}
+function restoreArchives(rows){
+  const groups=new Map(),restored=[];
+  for(const row of rows){
+    if(!row.summary.startsWith(archivePrefix)){restored.push(row);continue;}
+    const match=row.summary.slice(archivePrefix.length).match(/^(\d+):(\d+):(\d+):([\s\S]*)$/);
+    if(!match)throw new Error('Невалиден архив.');
+    const [,stamp,index,count,part]=match;
+    const key=row.hotel+':'+row.platform+':'+stamp;
+    if(!groups.has(key))groups.set(key,{row,parts:new Array(Number(count))});
+    const group=groups.get(key);
+    if(group.parts.length!==Number(count)||Number(index)>=group.parts.length||group.parts[index]!=null)throw new Error('Невалиден архив.');
+    group.parts[index]=part;
+  }
+  for(const {row,parts} of groups.values()){
+    if(parts.includes(undefined))throw new Error('Непълен архив.');
+    restored.push({...row,summary:originalPrefix+parts.join(''),archive:true});
+  }
+  return restored.sort((a,b)=>Date.parse(b.reported_at)-Date.parse(a.reported_at));
+}
 function originalReports(data,reported_at){
-  if(data?.format!==originalFormat||!Array.isArray(data.reports)||!data.reports.length)throw new Error('Липсва оригинален текст на отзивите.');
+  const archive=data?.format===archiveFormat;
+  if((!archive&&data?.format!==originalFormat)||!Array.isArray(data.reports)||!data.reports.length)throw new Error('Липсва оригинален текст на отзивите.');
   const seen=new Set();
-  return data.reports.map(group=>{
+  return data.reports.flatMap(group=>{
     const {hotel,platform,source_url,score=null,reviews}=group;
     const source=Object.values(reportPlatforms).find(([key])=>key===platform);
     const key=hotel+':'+platform;
@@ -68,12 +104,14 @@ function originalReports(data,reported_at){
     const rating=n=>n==null||Number.isFinite(n)&&n>=0&&n<=maximum;
     if(!rating(score))throw new Error('Невалидна обща оценка.');
     const items=reviews.map(item=>{
-      const {text='',score=null,date='',details={},note='',author='',observedAt=''}=item;
+      const {text='',score=null,date='',details={},note='',author='',observedAt='',translation=''}=item;
+      if(typeof translation!=='string'||(archive&&(platform!=='booking'||score==null||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(date)||!Number.isFinite(Date.parse(date)))))throw new Error('Невалиден отзив.');
       if(typeof author!=='string'||author.length>180||typeof observedAt!=='string'||typeof text!=='string'||typeof date!=='string'||typeof note!=='string'||!rating(score)||!details||typeof details!=='object'||Array.isArray(details))throw new Error('Невалиден отзив.');
       if(Object.entries(details).some(([label,value])=>!label.trim()||!Number.isFinite(value)||!rating(value)))throw new Error('Невалидна оценка по категория.');
       if(!text.trim()&&score==null&&!Object.keys(details).length)throw new Error('Липсва текст или оценка.');
-      return {text,score,date,details,note,author,observedAt};
+      return {text,score,date,details,note,author,observedAt,...(translation?{translation}:{})};
     });
+    if(archive)return archiveRows({hotel,platform,reported_at,score,source_url:url.href},items);
     const summary=originalPrefix+JSON.stringify(items);
     if(summary.length>4000)throw new Error('Справката е твърде голяма за една група.');
     return {hotel,platform,reported_at,score,summary,source_url:url.href};
@@ -89,7 +127,7 @@ function readOriginals(row){
 function parseReviewReport(raw){
   const {received,body}=raw;
   const receivedDate=new Date(received);
-  if(raw.reviews||raw.format===originalFormat||typeof body==='string'&&body.trim().startsWith('{')){
+  if(raw.reviews||raw.format===originalFormat||raw.format===archiveFormat||typeof body==='string'&&body.trim().startsWith('{')){
     const data=typeof body==='string'?JSON.parse(body):raw;
     return originalReports(data,receivedDate.toISOString());
   }
