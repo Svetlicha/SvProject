@@ -333,6 +333,7 @@
       document.body.classList.add('sv-authenticated');
       gate.hidden = true;
       await loadApplicationScripts();
+      window.startReviewCounter?.(client, session.user.id);
       configureCloudControls();
       installLogoutButton();
     } catch (error) {
