@@ -37,6 +37,10 @@
 #reviews-page .review-content{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:1;min-width:0}
 #reviews-page .review-author{font-size:13px;font-weight:600;color:#52637b;white-space:normal;overflow-wrap:anywhere}
 #reviews-page .review-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px}
+#reviews-page .review-new{background:#cd183e;color:white;font-size:12px;font-weight:700;padding:1px 7px;border-radius:5px}
+#reviews-page .review-row:has(.review-new){background:#fff5f6}
+#reviews-page #markReviewsRead{font-size:13px;white-space:normal;max-width:100%}
+#reviews-page .panel .head{flex-wrap:wrap;gap:8px}
 #reviews-page .review-date{font-size:13px;color:#516780;font-variant-numeric:tabular-nums}
 #reviews-page .review-score{display:inline-grid;place-items:center;min-width:48px;min-height:44px;padding:5px 8px;border-radius:7px;background:#dfeafa;color:#194779;font-size:20px;font-weight:700}
 #reviews-page [data-source=booking] .review-score{background:#003580;color:#fff}
