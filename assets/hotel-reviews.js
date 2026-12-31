@@ -28,7 +28,11 @@ function reviewRow(item,platform,isNew,onRead){
   const value=element('strong',rating??'—','review-score');
   value.setAttribute('aria-label',rating==null?'Няма индивидуална оценка':rating+' от '+max);
   if(rating==null)value.classList.add('review-score-missing');
-  line.append(value);
+  const marks=element('span',null,'review-marks');
+  marks.append(value);
+  const badge=isNew?element('span','Ново','review-new'):null;
+  if(badge)marks.append(badge);
+  line.append(marks);
   const main=element('span',null,'review-content');
   if(copy){
     main.append(element('span',item.translation||copy,'review-text review-preview'));
@@ -36,7 +40,6 @@ function reviewRow(item,platform,isNew,onRead){
   }
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
   const meta=element('span',null,'review-meta');
-  if(isNew)meta.append(element('span','Ново','review-new'));
   if(item.author)meta.append(element('span',item.author,'review-author'));
   const reviewDate=/^\d{4}-\d{2}-\d{2}(T|$)/.test(item.date)?item.date.slice(0,10).split('-').reverse().join('.'):item.date;
   meta.append(element('span',reviewDate||'Дата не е посочена','review-date'));
@@ -68,7 +71,7 @@ function reviewRow(item,platform,isNew,onRead){
       if(toggle)toggle.textContent=detail.hidden?'Покажи още':'Покажи по-малко';
       if(!detail.hidden&&isNew){
         isNew=false;
-        meta.querySelector('.review-new').remove();
+        badge.remove();
         onRead();
       }
     };
