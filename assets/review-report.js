@@ -113,7 +113,8 @@ function originalReports(data,reported_at){
       if(typeof author!=='string'||author.length>180||typeof observedAt!=='string'||typeof text!=='string'||typeof date!=='string'||typeof note!=='string'||!rating(score)||!details||typeof details!=='object'||Array.isArray(details))throw new Error('Невалиден отзив.');
       if(Object.entries(details).some(([label,value])=>!label.trim()||!Number.isFinite(value)||!rating(value)))throw new Error('Невалидна оценка по категория.');
       if(!text.trim()&&score==null&&!Object.keys(details).length)throw new Error('Липсва текст или оценка.');
-      return {text,score,date,details,note,author,observedAt,...(translation?{translation}:{})};
+      if(item.approximate!=null&&typeof item.approximate!=='boolean')throw new Error('Невалиден отзив.');
+      return {text,score,date,details,note,author,observedAt,...(translation?{translation}:{}),...(item.approximate?{approximate:true}:{})};
     });
     const row={hotel,platform,reported_at,score,source_url:url.href};
     const payload=JSON.stringify(items);
