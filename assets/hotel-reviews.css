@@ -17,10 +17,6 @@
 #reviews-page #refreshReviews svg{width:18px;height:18px}
 #reviews-page .status{white-space:normal}
 @media(max-width:550px){#reviews-page .top .row{margin-left:0}#reviews-page .buttons button{font-size:13px;padding:8px 10px}}
-#reviews-page .report-link{color:#175ba4;font-size:13px;font-weight:600}
-#reviews-page .report-title{font-size:13px;color:var(--muted)}
-#reviews-page .report-date{white-space:nowrap}
-#reviews-page .report-item{border-left:3px solid #6d99d8;padding-left:14px}
 #reviews-page .top .row{max-width:100%}
 #reviews-page .status{overflow-wrap:anywhere;max-width:100%}
 #reviews-page .review-row{padding:0;border-top:1px solid var(--line)}
@@ -34,8 +30,6 @@
 #reviews-page .review-details[hidden]{display:none}
 #reviews-page .review-details .review-text{flex-basis:100%}
 #reviews-page .reviews-more{display:block;margin:16px auto}
-#reviews-page .mail-reports{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
-#reviews-page .mail-reports summary{cursor:pointer;color:#285d98;font-weight:600}
 #reviews-page .review-line .review-score:only-child,#reviews-page .review-arrow+.review-score{flex-shrink:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:480px){#reviews-page .review-line{gap:7px;padding:12px 4px}#reviews-page .review-score{font-size:13px}}
 #reviews-page #platforms{margin-bottom:20px}
