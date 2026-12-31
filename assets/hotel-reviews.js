@@ -10,7 +10,7 @@ function element(tag,text,cls){
   return node;
 }
 
-function reviewRow(item,platform){
+function reviewRow(item,platform,isNew,onRead){
   const [key,label,max]=platform;
   const article=element('article',null,'review-row');
   article.dataset.source=key;
@@ -18,7 +18,7 @@ function reviewRow(item,platform){
   const rating=item.score!=null?new Intl.NumberFormat('bg-BG',{maximumFractionDigits:1}).format(item.score):null;
   const copy=[item.title,item.text,item.negative].filter(Boolean).join('\n');
   const ratings=categories.map(([name,value])=>name+': '+value+'/'+max);
-  const expanded=!!(categories.length||item.note||item.translation);
+  const expanded=!!(categories.length||item.note||item.translation||isNew);
   const line=element(expanded?'button':'div',null,'review-line');
   if(expanded){
     line.type='button';
@@ -32,6 +32,7 @@ function reviewRow(item,platform){
   if(copy)main.append(element('span',item.translation||copy,'review-text'));
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
   const meta=element('span',null,'review-meta');
+  if(isNew)meta.append(element('span','Ново','review-new'));
   if(item.author)meta.append(element('span',item.author,'review-author'));
   const reviewDate=/^\d{4}-\d{2}-\d{2}(T|$)/.test(item.date)?item.date.slice(0,10).split('-').reverse().join('.'):item.date;
   meta.append(element('span',reviewDate||'Дата не е посочена','review-date'));
@@ -53,10 +54,16 @@ function reviewRow(item,platform){
     if(item.translation)detail.append(element('span','Оригинал: '+copy,'review-text'));
     for(const text of ratings)detail.append(element('span',text));
     if(item.note)detail.append(element('span',item.note));
+    if(!detail.childNodes.length)detail.append(element('span',label+' · '+(rating??'—')+' / '+max));
     line.onclick=()=>{
       detail.hidden=!detail.hidden;
       line.setAttribute('aria-expanded',String(!detail.hidden));
       line.querySelector('.review-arrow').textContent=detail.hidden?'›':'⌄';
+      if(!detail.hidden&&isNew){
+        isNew=false;
+        meta.querySelector('.review-new').remove();
+        onRead();
+      }
     };
     article.append(detail);
   }
@@ -74,6 +81,32 @@ function reviewTime(value,received){
 
 window.openHotelReviews = async (client,owner) => {
   let selected='MLN', active='all', feeds={}, reports={}, busy=false;
+  const inbox=reviewInbox(owner),markAll=byId('markReviewsRead');
+  let imported=[];
+  function updateUnread(){
+    const pending=imported.filter(inbox.unread);
+    const count=pending.length+[...fresh.values()].reduce((sum,ids)=>sum+ids.size,0);
+    markAll.disabled=!count;
+    markAll.textContent='Маркирай всички като прочетени'+(count?' ('+count+')':'');
+    for(const button of document.querySelectorAll('#hotels button,#platforms button')){
+      const hotel=button.dataset.value||selected,platform=button.dataset.platform;
+      const hasNew=pending.some(e=>e.hotel===hotel&&(!platform||platform===e.key))||
+        platforms.some(([p])=>(!platform||platform===p)&&fresh.get(storageKey(hotel,p))?.size);
+      button.querySelector('.new-dot')?.remove();
+      if(hasNew)button.append(element('span',null,'new-dot'));
+      button.setAttribute('aria-label',button.textContent+(hasNew?' · Нови отзиви':''));
+    }
+  }
+  markAll.onclick=()=>{
+    inbox.mark(imported.filter(inbox.unread).map(e=>e.id));
+    for(const [h,groups] of Object.entries(feeds))for(const [p,feed] of Object.entries(groups)){
+      if(feed.reviews)markRead(h,p);
+    }
+    render();
+  };
+  window.addEventListener('storage',event=>{
+    if(event.key===inbox.storageKey){inbox.sync();render();}
+  });
   const fresh=new Map();
   const storageKey=(h,p)=>'sv-reviews-v1:'+owner+':'+h+':'+p;
   const ids=feed=>feed.reviews.map(r=>r.id);
@@ -87,27 +120,23 @@ window.openHotelReviews = async (client,owner) => {
     }
     fresh.set(key,new Set(ids(feed).filter(id=>!known.includes(id))));
   }
-  function markRead(){
-    const feed=feeds[selected]?.[active];
+  function markRead(h,p,id){
+    const feed=feeds[h]?.[p];
     if(!feed?.reviews)return;
-    const key=storageKey(selected,active);
-    try{localStorage.setItem(key,JSON.stringify(ids(feed)));}catch{}
-    fresh.delete(key);
+    const key=storageKey(h,p);
+    if(id==null)fresh.delete(key);
+    else fresh.get(key)?.delete(id);
+    try{localStorage.setItem(key,JSON.stringify(ids(feed).filter(value=>!fresh.get(key)?.has(value))));}catch{}
   }
-  function button(label,on,unread,action){
+  function button(label,on,action){
     const b=element('button',label,on?'on':'');
     b.type='button'; b.setAttribute('aria-pressed',String(on));
-    if(unread){
-      b.append(element('span',null,'new-dot'));
-      b.setAttribute('aria-label',label+' · Нови отзиви');
-    }
     b.onclick=action;
     return b;
   }
   function render(){
-    const unread=(h,p)=>fresh.get(storageKey(h,p))?.size>0;
     byId('hotels').replaceChildren(...hotels.map(([h,label])=>{
-      const b=button(label,h===selected,platforms.some(([p])=>unread(h,p)),()=>{
+      const b=button(label,h===selected,()=>{
         selected=h;active='all';render();
       });
       b.dataset.value=h;return b;
@@ -119,56 +148,31 @@ window.openHotelReviews = async (client,owner) => {
     list.replaceChildren();output.replaceChildren();
     byId('hotelName').textContent=hotels.find(([h])=>h===selected)[1];
     if(!connected.length){
+      updateUnread();
       output.append(element('p',busy?'Зареждане…':'Няма свързани платформи за този хотел.','muted'));
       return;
     }
     const combined=active==='all';
-    list.append(button('Всички',combined,false,()=>{active='all';render();}));
+    list.append(button('Всички',combined,()=>{active='all';render();}));
     for(const [p,label,max] of connected){
       const feed=current[p];
       const rating=feed?.score??history[p]?.find(item=>item.score!=null)?.score;
       const title=label+' · '+(rating==null?'—':score(rating)+' / '+max);
-      const b=button(title,p===active,unread(selected,p),()=>{active=p;markRead();render();});
+      const b=button(title,p===active,()=>{active=p;render();});
       b.dataset.platform=p;list.append(b);
     }
+    updateUnread();
     const visible=connected.filter(([key])=>combined||active===key);
     const entries=[];
-    const shown=new Set(),booked=new Map();
     for(const platform of visible){
       const [key]=platform,feed=current[key];
       for(const item of feed?.reviews||[]){
-        entries.push({platform,item:{...item,date:date(item.date)},time:Date.parse(item.date)});
+        entries.push({platform,item:{...item,date:date(item.date)},time:Date.parse(item.date),
+          live:fresh.get(storageKey(selected,key))?.has(item.id)});
       }
-      for(const entry of history[key]||[]){
-        if(!entry.summary.startsWith(originalPrefix))continue;
-        for(const item of readOriginals(entry)){
-          if(key==='booking'){
-            const day=JSON.stringify([item.date.slice(0,10),item.score]);
-            const name=item.author.trim().toLowerCase().replace(/^(.)\1/,'$1');
-            if(entry.archive){
-              const identity=JSON.stringify([item.date,item.author,item.score]);
-              if(shown.has(identity))continue;
-              shown.add(identity);
-              if(!booked.has(day))booked.set(day,new Set());
-              booked.get(day).add(name);
-              entries.push({platform,item,time:Date.parse(item.date)});
-              continue;
-            }
-            if([...booked.get(day)||[]].some(n=>n===name||n.startsWith(name+' ')||name.startsWith(n+' ')))continue;
-          }
-          // Keep the newest version when a later report adds the guest's rating.
-          // A Booking score-only import can be followed by the full guest comment.
-          const bookingKey=key==='booking'&&item.author&&item.date&&item.score!=null
-            ?JSON.stringify([key,item.author,item.date,item.score]):null;
-          if(bookingKey&&!item.text&&shown.has(bookingKey))continue;
-          if(bookingKey)shown.add(bookingKey);
-          const base=JSON.stringify([key,item.text,item.details,item.date]);
-          const fingerprint=item.author?JSON.stringify([base,item.author]):base;
-          if(shown.has(fingerprint))continue;
-          shown.add(fingerprint);
-          shown.add(base);
-          entries.push({platform,item,time:reviewTime(item.date,Date.parse(item.observedAt||entry.reported_at))});
-        }
+      for(const entry of imported){
+        if(entry.hotel!==selected||entry.key!==key)continue;
+        entries.push({...entry,platform,time:reviewTime(entry.item.date,entry.received)});
       }
     }
     entries.sort((a,b)=>b.time-a.time);
@@ -176,7 +180,11 @@ window.openHotelReviews = async (client,owner) => {
     const more=element('button','Още отзиви','reviews-more');
     const appendPage=()=>{
       more.remove();
-      output.append(...entries.slice(offset,offset+100).map(({item,platform})=>reviewRow(item,platform)));
+      output.append(...entries.slice(offset,offset+100).map(entry=>reviewRow(entry.item,entry.platform,entry.live||inbox.unread(entry),()=>{
+        if(entry.live)markRead(selected,entry.platform[0],entry.item.id);
+        else inbox.mark([entry.id]);
+        updateUnread();
+      })));
       offset+=100;
       if(offset<entries.length)output.append(more);
     };
@@ -184,21 +192,10 @@ window.openHotelReviews = async (client,owner) => {
     if(!entries.length)output.append(element('p','Няма оригинални отзиви.','muted'));
   }
   async function readReports(){
-    const data=[];
-    for(let start=0;;start+=500){
-      const {data:page,error}=await client.from('hotel_review_reports').select('hotel,platform,reported_at,summary,score,source_url')
-        .eq('owner_id',owner).order('reported_at',{ascending:false}).order('hotel').order('platform').range(start,start+499);
-      if(error)throw error;
-      data.push(...page);
-      if(page.length<500)break;
-    }
-    const history={};
-    for(const row of restoreArchives(data)){
-      const group=history[row.hotel]??={};
-      const items=group[row.platform]??=[];
-      if(!items.some(x=>x.summary===row.summary&&x.score===row.score))items.push(row);
-    }
+    const {history,data}=await loadReviewReports(client,owner);
     reports=history;
+    inbox.sync();
+    imported=inbox.collect(history);
     return data;
   }
   const input=byId('reportFile'),importButton=byId('importReviews');
@@ -244,7 +241,6 @@ window.openHotelReviews = async (client,owner) => {
         else if(feed?.error&&feeds[h]?.[p]?.reviews)next[h][p]=feeds[h][p];
       }
       feeds=next;
-      if(active)markRead();
       status.textContent=data.partial?'Непълно обновяване':data.connected?'Обновено · '+new Date().toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'}):'Няма свързани профили';
     }catch{status.textContent='Връзката с платформите не е активна.';}
     finally{
