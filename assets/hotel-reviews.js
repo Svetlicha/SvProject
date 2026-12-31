@@ -255,13 +255,20 @@ window.openHotelReviews = async (client,owner) => {
     status.textContent='Импортирам…';
     try{
       const rows=parseReviewReport(JSON.parse(await file.text()));
+      const keyOf=row=>JSON.stringify([row.hotel,row.platform,Date.parse(row.reported_at)]);
+      const matches=(a,b)=>a?.summary===b.summary&&a.score===b.score&&a.source_url===b.source_url;
+      if(rows.some(row=>row.summary.startsWith(originalPartPrefix))){
+        // A conflicting timestamp must not leave a partially inserted group.
+        const existing=new Map((await readReports()).map(row=>[keyOf(row),row]));
+        if(rows.some(row=>existing.has(keyOf(row))&&!matches(existing.get(keyOf(row)),row)))
+          throw new Error('Има друга справка със същия час. Използвай различен час на импорта.');
+      }
       const {error}=await client.from('hotel_review_reports').upsert(rows.map(row=>({...row,owner_id:owner})),{
         onConflict:'owner_id,reported_at,hotel,platform',ignoreDuplicates:true
       });
       if(error)throw error;
-      const saved=await readReports();
-      if(!rows.every(row=>saved.some(item=>item.hotel===row.hotel&&item.platform===row.platform&&
-        Date.parse(item.reported_at)===Date.parse(row.reported_at)&&item.summary===row.summary&&item.score===row.score)))throw new Error('Провери записа на справката.');
+      const saved=new Map((await readReports()).map(row=>[keyOf(row),row]));
+      if(!rows.every(row=>matches(saved.get(keyOf(row)),row)))throw new Error('Провери записа на справката.');
       const originals=restoreArchives(rows).flatMap(readOriginals);
       status.textContent=originals.length?'Проверени отзиви: '+originals.length:'Проверени обобщения: '+rows.length;
       selected=rows[0].hotel;active='all';
