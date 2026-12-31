@@ -26,7 +26,31 @@ function localizeReviewDate(value){
     unit.startsWith('stund')||unit==='hour'?['\u0447\u0430\u0441','\u0447\u0430\u0441\u0430']:['\u043c\u0438\u043d\u0443\u0442\u0430','\u043c\u0438\u043d\u0443\u0442\u0438'];
   return '\u043f\u0440\u0435\u0434\u0438 '+n+' '+units[n===1?0:1];
 }
-function reviewRow(item,platform,isNew,onRead){
+function reviewDateInfo(value,received,approximate=false){
+  const raw=String(value||'').trim();
+  if(/^\d{4}-(0[1-9]|1[0-2])$/.test(raw))return reviewDateInfo(raw+'-15',received,true);
+  const iso=raw.match(/^(\d{4}-\d{2}-\d{2})(?:T.*)?$/);
+  if(iso)return {day:iso[1],approximate,time:Date.parse(raw)};
+  const text=localizeReviewDate(raw).toLowerCase();
+  const relative=text.match(/^преди (?:около )?(?:(\d+) )?(минута|минути|час|часа|ден|дни|седмица|седмици|месец|месеца|година|години)$/);
+  if(!Number.isFinite(received)||(!relative&&text&&!['днес','вчера','today','yesterday','heute','gestern'].includes(text)))
+    return {day:'',approximate:false,time:received};
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Sofia',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(received);
+  const number=type=>Number(parts.find(p=>p.type===type).value);
+  let day=new Date(Date.UTC(number('year'),number('month')-1,number('day')));
+  if(relative){
+    const n=Number(relative[1])||1,unit=relative[2];
+    if(n>100000||unit.startsWith('годин')&&n>9999)return {day:'',approximate:false,time:received};
+    if(unit.startsWith('месец')||unit.startsWith('годин')){
+      day.setUTCDate(15);
+      day.setUTCMonth(day.getUTCMonth()-n*(unit.startsWith('годин')?12:1));
+    }else if(unit.startsWith('час')||unit.startsWith('минут')){
+      return reviewDateInfo('',received-n*(unit.startsWith('час')?3600000:60000),true);
+    }else day.setUTCDate(day.getUTCDate()-n*(unit.startsWith('седмиц')?7:1));
+  }else if(['вчера','yesterday','gestern'].includes(text))day.setUTCDate(day.getUTCDate()-1);
+  return {day:day.toISOString().slice(0,10),approximate:!!relative||!text||approximate,time:day.getTime()};
+}
+function reviewRow(item,platform,isNew,onRead,published){
   const [key,label,max]=platform;
   const article=element('article',null,'review-row');
   article.dataset.source=key;
@@ -57,8 +81,10 @@ function reviewRow(item,platform,isNew,onRead){
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
   const meta=element('span',null,'review-meta');
   if(item.author)meta.append(element('span',item.author,'review-author'));
-  const reviewDate=/^\d{4}-\d{2}-\d{2}(T|$)/.test(item.date)?item.date.slice(0,10).split('-').reverse().join('.'):localizeReviewDate(item.date);
-  meta.append(element('span',reviewDate||'Дата не е посочена','review-date'));
+  const reviewDate=published.day?published.day.split('-').reverse().join('.'):item.date;
+  const dateLabel=element('span',(published.approximate?'≈ ':'')+(reviewDate||'Дата не е посочена'),'review-date');
+  if(published.approximate)dateLabel.title='Приблизителна дата'+(item.date?' · '+localizeReviewDate(item.date):'');
+  meta.append(dateLabel);
   main.append(meta);
   line.append(main);
   const brand=element('span',null,'review-brand');
@@ -96,14 +122,6 @@ function reviewRow(item,platform,isNew,onRead){
   return article;
 }
 
-function reviewTime(value,received){
-  const stamp=Date.parse(value);
-  if(Number.isFinite(stamp))return stamp;
-  const match=localizeReviewDate(value)?.match(/^преди (?:(\d+) )?(ден|дни|седмица|седмици|месец|месеца)$/i);
-  if(!match)return received;
-  const days=match[2].startsWith('седмиц')?7:match[2].startsWith('месец')?30:1;
-  return received-(Number(match[1])||1)*days*86400000;
-}
 
 window.openHotelReviews = async (client,owner) => {
   let selected='MLN', active='all', feeds={}, reports={}, busy=false;
@@ -209,12 +227,14 @@ window.openHotelReviews = async (client,owner) => {
     for(const platform of visible){
       const [key]=platform,feed=current[key];
       for(const item of feed?.reviews||[]){
-        entries.push({platform,item:{...item,date:date(item.date)},time:Date.parse(item.date),
+        const published=reviewDateInfo(item.date,Date.parse(item.date));
+        entries.push({platform,item,published,time:published.time,
           live:fresh.get(storageKey(selected,key))?.has(item.id)});
       }
       for(const entry of imported){
         if(entry.hotel!==selected||entry.key!==key)continue;
-        entries.push({...entry,platform,time:reviewTime(entry.item.date,entry.received)});
+        const published=reviewDateInfo(entry.item.date,entry.received,entry.item.approximate);
+        entries.push({...entry,platform,published,time:published.time});
       }
     }
     entries.sort((a,b)=>b.time-a.time);
@@ -226,7 +246,7 @@ window.openHotelReviews = async (client,owner) => {
         if(entry.live)markRead(selected,entry.platform[0],entry.item.id);
         else inbox.mark([entry.id]);
         updateUnread();
-      }));
+      },entry.published));
       output.append(...rows);
       for(const row of rows){
         const text=row.querySelector('.review-preview');
