@@ -137,6 +137,42 @@ window.openHotelReviews = async (client,owner) => {
     }
   });
   let imported=[];
+  const archives=new Map(),loadingArchives=new Map();
+  let recent=null,latest=null;
+  async function loadArchive(hotel){
+    if(archives.has(hotel))return;
+    if(!loadingArchives.has(hotel)){
+      const request=loadReviewReports(client,owner,{hotel,before:reviewCutoff})
+        .then(({history})=>archives.set(hotel,history[hotel]||{}))
+        .finally(()=>loadingArchives.delete(hotel));
+      loadingArchives.set(hotel,request);
+    }
+    return loadingArchives.get(hotel);
+  }
+  function combineReports(){
+    const history={...recent};
+    for(const [hotel,archive] of archives){
+      const groups={...history[hotel]};
+      for(const [key,rows] of Object.entries(archive))groups[key]=[...groups[key]||[],...rows];
+      history[hotel]=groups;
+    }
+    reports=history;
+    inbox.sync();
+    imported=inbox.collect(history);
+  }
+  async function selectHotel(hotel){
+    selected=hotel;active='all';
+    const status=byId('reviewsStatus');
+    if(archives.has(hotel)){render();return;}
+    status.textContent='Зареждане…';
+    render();
+    try{
+      await loadArchive(hotel);
+      combineReports();
+      if(selected===hotel)status.textContent='Заредени отзиви';
+    }catch{if(selected===hotel)status.textContent='Неуспешно зареждане на отзивите.';}
+    if(selected===hotel)render();
+  }
   function updateUnread(){
     const pending=imported.filter(inbox.unread);
     const count=pending.length+[...fresh.values()].reduce((sum,ids)=>sum+ids.size,0);
@@ -190,9 +226,7 @@ window.openHotelReviews = async (client,owner) => {
   }
   function render(){
     byId('hotels').replaceChildren(...hotels.map(([h,label])=>{
-      const b=button(label,h===selected,()=>{
-        selected=h;active='all';render();
-      });
+      const b=button(label,h===selected,()=>selectHotel(h));
       b.dataset.value=h;return b;
     }));
     const current=feeds[selected]||{};
@@ -204,7 +238,7 @@ window.openHotelReviews = async (client,owner) => {
     byId('hotelName').textContent=hotels.find(([h])=>h===selected)[1];
     if(!connected.length){
       updateUnread();
-      output.append(element('p',busy?'Зареждане…':'Няма свързани платформи за този хотел.','muted'));
+      output.append(element('p',!archives.has(selected)?'Зареждане…':'Няма свързани платформи за този хотел.','muted'));
       return;
     }
     const combined=active==='all';
@@ -253,12 +287,17 @@ window.openHotelReviews = async (client,owner) => {
     more.type='button';more.onclick=appendPage;appendPage();
     if(!entries.length)output.append(element('p','Няма оригинални отзиви.','muted'));
   }
-  async function readReports(){
-    const {history,data}=await loadReviewReports(client,owner);
-    reports=history;
-    inbox.sync();
-    imported=inbox.collect(history);
-    return data;
+  async function readReports(force=false){
+    const hotel=selected,hasArchive=archives.has(hotel);
+    const [next]=await Promise.all([latestReviewImport(client,owner),loadArchive(hotel)]);
+    if(!force&&next===latest&&hasArchive)return false;
+    if(force||next!==latest){
+      recent=next?(await loadReviewReports(client,owner,{since:reviewCutoff})).history:{};
+      latest=next;
+    }
+    combineReports();
+    render();
+    return true;
   }
   const input=byId('reportFile'),importButton=byId('importReviews');
   importButton.onclick=()=>input.click();
@@ -270,11 +309,14 @@ window.openHotelReviews = async (client,owner) => {
     status.textContent='Импортирам…';
     try{
       const rows=parseReviewReport(JSON.parse(await file.text()));
+      const times=rows.map(row=>row.reported_at).sort();
+      const range={since:times[0],before:new Date(Date.parse(times.at(-1))+1).toISOString()};
       const keyOf=row=>JSON.stringify([row.hotel,row.platform,Date.parse(row.reported_at)]);
+      const readBatch=async()=>new Map((await loadReviewReports(client,owner,range)).data.map(row=>[keyOf(row),row]));
       const matches=(a,b)=>a?.summary===b.summary&&a.score===b.score&&a.source_url===b.source_url;
       if(rows.some(row=>row.summary.startsWith(originalPartPrefix))){
         // A conflicting timestamp must not leave a partially inserted group.
-        const existing=new Map((await readReports()).map(row=>[keyOf(row),row]));
+        const existing=await readBatch();
         if(rows.some(row=>existing.has(keyOf(row))&&!matches(existing.get(keyOf(row)),row)))
           throw new Error('Има друга справка със същия час. Използвай различен час на импорта.');
       }
@@ -282,11 +324,13 @@ window.openHotelReviews = async (client,owner) => {
         onConflict:'owner_id,reported_at,hotel,platform',ignoreDuplicates:true
       });
       if(error)throw error;
-      const saved=new Map((await readReports()).map(row=>[keyOf(row),row]));
+      const saved=await readBatch();
       if(!rows.every(row=>matches(saved.get(keyOf(row)),row)))throw new Error('Провери записа на справката.');
       const originals=restoreArchives(rows).flatMap(readOriginals);
-      status.textContent=originals.length?'Проверени отзиви: '+originals.length:'Проверени обобщения: '+rows.length;
+      for(const row of rows)if(Date.parse(row.reported_at)<unreadSince)archives.delete(row.hotel);
       selected=rows[0].hotel;active='all';
+      await readReports(true);
+      status.textContent=originals.length?'Проверени отзиви: '+originals.length:'Проверени обобщения: '+rows.length;
     }catch(error){
       status.textContent=error.code==='PGRST205'?'Таблицата за справки още не е активна.':error instanceof SyntaxError?'Невалиден JSON файл.':error instanceof Error?error.message:'Неуспешен импорт.';
     }finally{
@@ -300,6 +344,7 @@ window.openHotelReviews = async (client,owner) => {
     importButton.disabled=true;
     status.textContent='Проверявам…';
     const reportRequest=readReports().then(()=>true,()=>false);
+    let updatedFeeds=false;
     try{
       const {data,error}=await client.functions.invoke('hotel-reviews',{method:'GET'});
       if(error||!data?.hotels)throw new Error();
@@ -310,13 +355,15 @@ window.openHotelReviews = async (client,owner) => {
         else if(feed?.error&&feeds[h]?.[p]?.reviews)next[h][p]=feeds[h][p];
       }
       feeds=next;
+      updatedFeeds=true;
       status.textContent=data.partial?'Непълно обновяване':data.connected?'Обновено · '+new Date().toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'}):'Няма свързани профили';
     }catch{status.textContent='Връзката с платформите не е активна.';}
     finally{
       const loaded=await reportRequest;
       if(!loaded)status.textContent='Неуспешно зареждане на запазените отзиви.';
       else if(Object.keys(reports).length)status.textContent='Заредени отзиви';
-      busy=false;importButton.disabled=false;byId('refreshReviews').disabled=false;render();
+      busy=false;importButton.disabled=false;byId('refreshReviews').disabled=false;
+      if(updatedFeeds)render();
     }
   }
   byId('refreshReviews').onclick=refresh;
