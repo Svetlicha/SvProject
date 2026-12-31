@@ -1,15 +1,23 @@
 // Midnight on 31 December 2026 in Sofia. Only imports, not stay/review dates, count.
 const unreadSince=Date.parse('2026-12-30T22:00:00Z');
 
-async function loadReviewReports(client,owner){
+const reviewCutoff=new Date(unreadSince).toISOString();
+async function loadReviewReports(client,owner,{hotel,since,before}={}){
   const data=[];
   for(let start=0;;start+=500){
-    const {data:page,error}=await client.from('hotel_review_reports').select('hotel,platform,reported_at,summary,score,source_url')
-      .eq('owner_id',owner).order('reported_at',{ascending:false}).order('hotel').order('platform').range(start,start+499);
+    let query=client.from('hotel_review_reports').select('hotel,platform,reported_at,summary,score,source_url').eq('owner_id',owner);
+    if(hotel)query=query.eq('hotel',hotel);
+    if(since)query=query.gte('reported_at',since);
+    if(before)query=query.lt('reported_at',before);
+    const {data:page,error}=await query.order('reported_at',{ascending:false}).order('hotel').order('platform').range(start,start+499);
     if(error)throw error;
     data.push(...page);
     if(page.length<500)break;
   }
+  return {history:reviewHistory(data),data};
+}
+
+function reviewHistory(data){
   const history={};
   for(const row of restoreArchives(data)){
     const group=history[row.hotel]??={};
@@ -17,7 +25,14 @@ async function loadReviewReports(client,owner){
     // Keep the first import time even when a later batch repeats the same reviews.
     if(row.summary.startsWith(originalPrefix)||!items.some(x=>x.summary===row.summary&&x.score===row.score))items.push(row);
   }
-  return {history,data};
+  return history;
+}
+
+async function latestReviewImport(client,owner){
+  const {data,error}=await client.from('hotel_review_reports').select('reported_at')
+    .eq('owner_id',owner).gte('reported_at',reviewCutoff).order('reported_at',{ascending:false}).limit(1);
+  if(error)throw error;
+  return data[0]?.reported_at||'';
 }
 
 function reviewInbox(owner){
@@ -40,18 +55,16 @@ function reviewInbox(owner){
     for(const [hotel,platforms] of Object.entries(history)){
       for(const [key,reports] of Object.entries(platforms)){
         const shown=new Set(),booked=new Map(),first=new Map();
-        for(const entry of [...reports].reverse()){
-          if(!entry.summary.startsWith(originalPrefix))continue;
-          const items=readOriginals(entry);
+        const batches=reports.filter(entry=>entry.summary.startsWith(originalPrefix)).map(entry=>({entry,items:readOriginals(entry)}));
+        for(const {entry,items} of [...batches].reverse()){
           items.forEach((item,index)=>{
             const identity=JSON.stringify([item.date,item.author,item.score,item.text]);
             if(!first.has(identity))first.set(identity,Date.parse(entry.reported_at)>=unreadSince
               ?[hotel,key,entry.reported_at,index].join(':'):null);
           });
         }
-        for(const entry of reports){
-          if(!entry.summary.startsWith(originalPrefix))continue;
-          for(const item of readOriginals(entry)){
+        for(const {entry,items} of batches){
+          for(const item of items){
             const id=first.get(JSON.stringify([item.date,item.author,item.score,item.text]));
             const record={hotel,key,item,id,received:Date.parse(item.observedAt||entry.reported_at)};
             if(key==='booking'){
@@ -106,13 +119,9 @@ window.startReviewCounter=(client,owner)=>{
     if(document.hidden||busy)return;
     busy=true;
     try{
-      const {data,error}=await client.from('hotel_review_reports').select('reported_at')
-        .eq('owner_id',owner).gte('reported_at',new Date(unreadSince).toISOString())
-        .order('reported_at',{ascending:false}).limit(1);
-      if(error)throw error;
-      const latest=data[0]?.reported_at||'';
+      const latest=await latestReviewImport(client,owner);
       if(latest!==last){
-        entries=latest?inbox.collect((await loadReviewReports(client,owner)).history):[];
+        entries=latest?inbox.collect((await loadReviewReports(client,owner,{since:reviewCutoff})).history):[];
         last=latest;
       }
       paint();
