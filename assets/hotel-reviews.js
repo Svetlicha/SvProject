@@ -132,7 +132,7 @@ window.openHotelReviews = async (client,owner) => {
       b.dataset.platform=p;list.append(b);
     }
     const visible=connected.filter(([key])=>combined||active===key);
-    const entries=[],summaries=[];
+    const entries=[];
     const shown=new Set(),booked=new Map();
     for(const platform of visible){
       const [key]=platform,feed=current[key];
@@ -140,10 +140,7 @@ window.openHotelReviews = async (client,owner) => {
         entries.push({platform,item:{...item,date:date(item.date)},time:Date.parse(item.date)});
       }
       for(const entry of history[key]||[]){
-        if(!entry.summary.startsWith(originalPrefix)){
-          summaries.push({...entry,platform});
-          continue;
-        }
+        if(!entry.summary.startsWith(originalPrefix))continue;
         for(const item of readOriginals(entry)){
           if(key==='booking'){
             const day=JSON.stringify([item.date.slice(0,10),item.score]);
@@ -185,26 +182,6 @@ window.openHotelReviews = async (client,owner) => {
     };
     more.type='button';more.onclick=appendPage;appendPage();
     if(!entries.length)output.append(element('p','Няма оригинални отзиви.','muted'));
-    if(!summaries.length)return;
-    const archive=element('details',null,'mail-reports');
-    archive.append(element('summary','Справки от имейл ('+summaries.length+')'));
-    output.append(archive);
-    for(const item of summaries){
-      const article=element('article',null,'report-item');
-      const head=element('div',null,'row');
-      const paragraphs=item.summary.split('\n');
-      head.append(element('strong',item.platform[1]+' · '+(paragraphs.length>1?'Преразказани отзиви от имейл':'Обобщение от имейл'),'report-title'),element('time',date(item.reported_at),'report-date'));
-      article.append(head,...paragraphs.map(text=>element('p',text)));
-      const link=element('a','Източник','report-link');
-      const host=reportPlatforms[item.platform[1].toLowerCase()][2];
-      try{
-        const url=new URL(item.source_url);
-        if(url.protocol==='https:'&&host.test(url.hostname)&&!url.username&&!url.password){
-          link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';article.append(link);
-        }
-      }catch{}
-      archive.append(article);
-    }
   }
   async function readReports(){
     const data=[];
@@ -272,7 +249,8 @@ window.openHotelReviews = async (client,owner) => {
     }catch{status.textContent='Връзката с платформите не е активна.';}
     finally{
       const loaded=await reportRequest;
-      if(loaded&&Object.keys(reports).length)status.textContent='Справки от имейл · '+date(Object.values(reports).flatMap(Object.values).flat().sort((a,b)=>Date.parse(b.reported_at)-Date.parse(a.reported_at))[0].reported_at);
+      if(!loaded)status.textContent='Неуспешно зареждане на запазените отзиви.';
+      else if(Object.keys(reports).length)status.textContent='Заредени отзиви';
       busy=false;importButton.disabled=false;byId('refreshReviews').disabled=false;render();
     }
   }
