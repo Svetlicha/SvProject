@@ -692,3 +692,22 @@
     .discount-badge-note { grid-column: 1 / -1; overflow-wrap: anywhere; }
   }
 }
+
+body[data-sv-app] header .top-nav-link.reviews-link.has-unread {
+  border-color: #db2548 !important;
+  background: #fff1f4 !important;
+  color: #a50e2f !important;
+  box-shadow: 0 0 10px #e72d5240 !important;
+}
+.reviews-link .review-count:not([hidden]) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  background: #c81539;
+  border-radius: 6px;
+}
