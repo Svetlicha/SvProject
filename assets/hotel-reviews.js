@@ -126,20 +126,15 @@ function reviewRow(item,platform,isNew,onRead,published){
 window.openHotelReviews = async (client,owner) => {
   let selected='MLN', active='all', feeds={}, reports={}, busy=false;
   const inbox=reviewInbox(owner),markAll=byId('markReviewsRead');
-  const compact=matchMedia('(max-width: 720px)');
   const previews=new ResizeObserver(entries=>{
     for(const {target} of entries){
       const line=target.closest('.review-line');
       if(!line)continue;
-      if(compact.matches&&line.getAttribute('aria-expanded')==='true')continue;
-      const long=compact.matches&&target.scrollHeight>target.clientHeight+1;
+      if(line.getAttribute('aria-expanded')==='true')continue;
+      const long=target.scrollHeight>target.clientHeight+1;
       line.classList.toggle('has-preview',long);
       if(!line.querySelector('.review-arrow'))line.disabled=!long;
     }
-  });
-  compact.addEventListener('change',()=>{
-    for(const line of document.querySelectorAll('.review-line.has-preview[aria-expanded=true]'))line.click();
-    for(const text of document.querySelectorAll('.review-preview')){previews.unobserve(text);previews.observe(text);}
   });
   let imported=[];
   function updateUnread(){
