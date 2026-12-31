@@ -35,7 +35,7 @@
 #reviews-page .review-line{gap:16px;align-items:center;padding:17px 10px}
 #reviews-page .review-content{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:1;min-width:0}
 #reviews-page .review-author{font-size:13px;font-weight:600;color:#52637b;white-space:normal;overflow-wrap:anywhere}
-#reviews-page .review-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px}
+#reviews-page .review-meta{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 #reviews-page .review-marks{display:inline-flex;align-items:flex-start;gap:6px;flex:none}
 #reviews-page .review-marks:has(.review-new){align-self:start}
 #reviews-page .review-new{background:linear-gradient(135deg,#e32451,#bb1039);color:white;font-size:12px;font-weight:700;padding:1px 7px;border-radius:5px;box-shadow:0 0 0 1px #ffb6c8,0 2px 6px #b71c4338}
@@ -91,7 +91,7 @@
   #reviews-page .review-arrow{grid-column:4;grid-row:1;width:14px}
   #reviews-page .review-line:has(.review-text) .review-content{grid-column:1/-1;grid-row:2}
   #reviews-page .review-line:not(button){padding-right:0}
-  #reviews-page .review-meta{gap:2px 8px}
+  #reviews-page .review-meta{gap:1px}
   #reviews-page .review-line[aria-expanded=false] .review-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
   #reviews-page .has-preview .review-toggle{display:inline-block;justify-self:start;font-weight:650;font-size:13px;color:#175ba4;padding:3px 0}
   #reviews-page .review-details{padding:8px 4px 12px}
