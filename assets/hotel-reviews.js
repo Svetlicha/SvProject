@@ -19,17 +19,21 @@ function reviewRow(item,platform,isNew,onRead){
   const copy=[item.title,item.text,item.negative].filter(Boolean).join('\n');
   const ratings=categories.map(([name,value])=>name+': '+value+'/'+max);
   const expanded=!!(categories.length||item.note||item.translation||isNew);
-  const line=element(expanded?'button':'div',null,'review-line');
-  if(expanded){
+  const line=element(expanded||copy?'button':'div',null,'review-line');
+  if(expanded||copy){
     line.type='button';
     line.setAttribute('aria-expanded','false');
+    line.disabled=!expanded;
   }
   const value=element('strong',rating??'—','review-score');
   value.setAttribute('aria-label',rating==null?'Няма индивидуална оценка':rating+' от '+max);
   if(rating==null)value.classList.add('review-score-missing');
   line.append(value);
   const main=element('span',null,'review-content');
-  if(copy)main.append(element('span',item.translation||copy,'review-text'));
+  if(copy){
+    main.append(element('span',item.translation||copy,'review-text review-preview'));
+    main.append(element('span','Покажи още','review-toggle'));
+  }
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
   const meta=element('span',null,'review-meta');
   if(isNew)meta.append(element('span','Ново','review-new'));
@@ -48,24 +52,27 @@ function reviewRow(item,platform,isNew,onRead){
   line.append(brand);
   if(expanded)line.append(element('span','›','review-arrow'));
   article.append(line);
-  if(expanded){
+  if(expanded||copy){
     const detail=element('div',null,'review-details');
     detail.hidden=true;
     if(item.translation)detail.append(element('span','Оригинал: '+copy,'review-text'));
     for(const text of ratings)detail.append(element('span',text));
     if(item.note)detail.append(element('span',item.note));
-    if(!detail.childNodes.length)detail.append(element('span',label+' · '+(rating??'—')+' / '+max));
+    if(!detail.childNodes.length&&expanded)detail.append(element('span',label+' · '+(rating??'—')+' / '+max));
     line.onclick=()=>{
       detail.hidden=!detail.hidden;
       line.setAttribute('aria-expanded',String(!detail.hidden));
-      line.querySelector('.review-arrow').textContent=detail.hidden?'›':'⌄';
+      const arrow=line.querySelector('.review-arrow');
+      if(arrow)arrow.textContent=detail.hidden?'›':'⌄';
+      const toggle=line.querySelector('.review-toggle');
+      if(toggle)toggle.textContent=detail.hidden?'Покажи още':'Покажи по-малко';
       if(!detail.hidden&&isNew){
         isNew=false;
         meta.querySelector('.review-new').remove();
         onRead();
       }
     };
-    article.append(detail);
+    if(expanded)article.append(detail);
   }
   return article;
 }
@@ -82,6 +89,21 @@ function reviewTime(value,received){
 window.openHotelReviews = async (client,owner) => {
   let selected='MLN', active='all', feeds={}, reports={}, busy=false;
   const inbox=reviewInbox(owner),markAll=byId('markReviewsRead');
+  const compact=matchMedia('(max-width: 720px)');
+  const previews=new ResizeObserver(entries=>{
+    for(const {target} of entries){
+      const line=target.closest('.review-line');
+      if(!line)continue;
+      if(compact.matches&&line.getAttribute('aria-expanded')==='true')continue;
+      const long=compact.matches&&target.scrollHeight>target.clientHeight+1;
+      line.classList.toggle('has-preview',long);
+      if(!line.querySelector('.review-arrow'))line.disabled=!long;
+    }
+  });
+  compact.addEventListener('change',()=>{
+    for(const line of document.querySelectorAll('.review-line.has-preview[aria-expanded=true]'))line.click();
+    for(const text of document.querySelectorAll('.review-preview')){previews.unobserve(text);previews.observe(text);}
+  });
   let imported=[];
   function updateUnread(){
     const pending=imported.filter(inbox.unread);
@@ -145,6 +167,7 @@ window.openHotelReviews = async (client,owner) => {
     const history=reports[selected]||{};
     const connected=platforms.filter(([p])=>current[p]?.reviews||current[p]?.error||history[p]?.length);
     const list=byId('platforms'), output=byId('reviewsList');
+    previews.disconnect();
     list.replaceChildren();output.replaceChildren();
     byId('hotelName').textContent=hotels.find(([h])=>h===selected)[1];
     if(!connected.length){
@@ -180,11 +203,16 @@ window.openHotelReviews = async (client,owner) => {
     const more=element('button','Още отзиви','reviews-more');
     const appendPage=()=>{
       more.remove();
-      output.append(...entries.slice(offset,offset+100).map(entry=>reviewRow(entry.item,entry.platform,entry.live||inbox.unread(entry),()=>{
+      const rows=entries.slice(offset,offset+100).map(entry=>reviewRow(entry.item,entry.platform,entry.live||inbox.unread(entry),()=>{
         if(entry.live)markRead(selected,entry.platform[0],entry.item.id);
         else inbox.mark([entry.id]);
         updateUnread();
-      })));
+      }));
+      output.append(...rows);
+      for(const row of rows){
+        const text=row.querySelector('.review-preview');
+        if(text)previews.observe(text);
+      }
       offset+=100;
       if(offset<entries.length)output.append(more);
     };
