@@ -55,9 +55,9 @@ const originalFormat='sv-original-reviews-v1';
 const originalPrefix=originalFormat+':';
 const archiveFormat='sv-booking-archive-v1';
 const archivePrefix=archiveFormat+':';
+const originalPartPrefix=originalFormat+'-part:';
 // Keep each database row below the existing 4000-character limit.
-function archiveRows(row,items){
-  const payload=JSON.stringify(items);
+function archiveRows(row,payload,prefix){
   const parts=[];
   for(let start=0;start<payload.length;){
     let end=Math.min(start+3900,payload.length);
@@ -67,24 +67,28 @@ function archiveRows(row,items){
   }
   const stamp=Date.parse(row.reported_at);
   return parts.map((part,index)=>({...row,reported_at:new Date(stamp+index).toISOString(),
-    summary:archivePrefix+stamp+':'+index+':'+parts.length+':'+part}));
+    summary:prefix+stamp+':'+index+':'+parts.length+':'+part}));
 }
 function restoreArchives(rows){
   const groups=new Map(),restored=[];
   for(const row of rows){
-    if(!row.summary.startsWith(archivePrefix)){restored.push(row);continue;}
-    const match=row.summary.slice(archivePrefix.length).match(/^(\d+):(\d+):(\d+):([\s\S]*)$/);
+    const prefix=row.summary.startsWith(archivePrefix)?archivePrefix:
+      row.summary.startsWith(originalPartPrefix)?originalPartPrefix:null;
+    if(!prefix){restored.push(row);continue;}
+    const match=row.summary.slice(prefix.length).match(/^(-?\d+):(\d+):(\d+):([\s\S]*)$/);
     if(!match)throw new Error('Невалиден архив.');
     const [,stamp,index,count,part]=match;
-    const key=row.hotel+':'+row.platform+':'+stamp;
-    if(!groups.has(key))groups.set(key,{row,parts:new Array(Number(count))});
+    const key=prefix+row.hotel+':'+row.platform+':'+stamp;
+    if(Number(count)>rows.length||Number(count)<1||Date.parse(row.reported_at)!==Number(stamp)+Number(index))throw new Error('Непълен архив.');
+    if(!groups.has(key))groups.set(key,{row,stamp,archive:prefix===archivePrefix,parts:new Array(Number(count))});
     const group=groups.get(key);
     if(group.parts.length!==Number(count)||Number(index)>=group.parts.length||group.parts[index]!=null)throw new Error('Невалиден архив.');
     group.parts[index]=part;
   }
-  for(const {row,parts} of groups.values()){
+  for(const {row,stamp,archive,parts} of groups.values()){
     if(parts.includes(undefined))throw new Error('Непълен архив.');
-    restored.push({...row,summary:originalPrefix+parts.join(''),archive:true});
+    // Only Booking CSV archives use the special Booking matching rules.
+    restored.push({...row,reported_at:new Date(Number(stamp)).toISOString(),summary:originalPrefix+parts.join(''),archive});
   }
   return restored.sort((a,b)=>Date.parse(b.reported_at)-Date.parse(a.reported_at));
 }
@@ -111,10 +115,12 @@ function originalReports(data,reported_at){
       if(!text.trim()&&score==null&&!Object.keys(details).length)throw new Error('Липсва текст или оценка.');
       return {text,score,date,details,note,author,observedAt,...(translation?{translation}:{})};
     });
-    if(archive)return archiveRows({hotel,platform,reported_at,score,source_url:url.href},items);
-    const summary=originalPrefix+JSON.stringify(items);
-    if(summary.length>4000)throw new Error('Справката е твърде голяма за една група.');
-    return {hotel,platform,reported_at,score,summary,source_url:url.href};
+    const row={hotel,platform,reported_at,score,source_url:url.href};
+    const payload=JSON.stringify(items);
+    if(archive)return archiveRows(row,payload,archivePrefix);
+    const summary=originalPrefix+payload;
+    if(summary.length>4000)return archiveRows(row,payload,originalPartPrefix);
+    return {...row,summary};
   });
 }
 function readOriginals(row){
