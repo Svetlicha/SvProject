@@ -30,14 +30,15 @@
 #reviews-page .review-details[hidden]{display:none}
 #reviews-page .review-details .review-text{flex-basis:100%}
 #reviews-page .reviews-more{display:block;margin:16px auto}
-#reviews-page .review-line .review-score:only-child,#reviews-page .review-arrow+.review-score{flex-shrink:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:480px){#reviews-page .review-line{gap:7px;padding:12px 4px}#reviews-page .review-score{font-size:13px}}
 #reviews-page #platforms{margin-bottom:20px}
 #reviews-page .review-line{gap:16px;align-items:center;padding:17px 10px}
 #reviews-page .review-content{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:1;min-width:0}
 #reviews-page .review-author{font-size:13px;font-weight:600;color:#52637b;white-space:normal;overflow-wrap:anywhere}
 #reviews-page .review-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px}
-#reviews-page .review-new{background:#cd183e;color:white;font-size:12px;font-weight:700;padding:1px 7px;border-radius:5px}
+#reviews-page .review-marks{display:inline-flex;align-items:flex-start;gap:6px;flex:none}
+#reviews-page .review-marks:has(.review-new){align-self:start}
+#reviews-page .review-new{background:linear-gradient(135deg,#e32451,#bb1039);color:white;font-size:12px;font-weight:700;padding:1px 7px;border-radius:5px;box-shadow:0 0 0 1px #ffb6c8,0 2px 6px #b71c4338}
 #reviews-page .review-row:has(.review-new){background:#fff5f6}
 #reviews-page #markReviewsRead{font-size:13px;white-space:normal;max-width:100%}
 #reviews-page .panel .head{flex-wrap:wrap;gap:8px}
@@ -83,7 +84,8 @@
   #reviews-page #markReviewsRead:disabled{display:none}
   #reviews-page #reviewsList{margin-top:8px}
   #reviews-page .review-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto 14px;gap:6px 8px;padding:11px 0}
-  #reviews-page .review-score{grid-column:1;grid-row:1;min-width:36px;min-height:36px;font-size:17px;padding:4px}
+  #reviews-page .review-marks{grid-column:1;grid-row:1}
+  #reviews-page .review-score{min-width:36px;min-height:36px;font-size:17px;padding:4px}
   #reviews-page .review-content{grid-column:2;grid-row:1}
   #reviews-page .review-brand{grid-column:3;grid-row:1;width:76px;font-size:11px}
   #reviews-page .review-arrow{grid-column:4;grid-row:1;width:14px}
