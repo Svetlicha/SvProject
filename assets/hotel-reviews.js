@@ -10,6 +10,22 @@ function element(tag,text,cls){
   return node;
 }
 
+function localizeReviewDate(value){
+  if(typeof value!=='string')return value;
+  const text=value.trim();
+  const german=text.match(/^vor\s+(\d+|ein(?:em|er|en)?)\s+(tag(?:en)?|woche[n]?|monat(?:en)?|jahr(?:en)?|stunde[n]?|minute[n]?)$/i);
+  const english=text.match(/^(\d+|a|an|one)\s+(minute|hour|day|week|month|year)s?\s+ago$/i);
+  const match=german||english;
+  if(!match)return value;
+  const n=Number(match[1])||1;
+  const unit=match[2].toLowerCase();
+  const units=unit.startsWith('tag')||unit==='day'?['\u0434\u0435\u043d','\u0434\u043d\u0438']:
+    unit.startsWith('woch')||unit==='week'?['\u0441\u0435\u0434\u043c\u0438\u0446\u0430','\u0441\u0435\u0434\u043c\u0438\u0446\u0438']:
+    unit.startsWith('monat')||unit==='month'?['\u043c\u0435\u0441\u0435\u0446','\u043c\u0435\u0441\u0435\u0446\u0430']:
+    unit.startsWith('jahr')||unit==='year'?['\u0433\u043e\u0434\u0438\u043d\u0430','\u0433\u043e\u0434\u0438\u043d\u0438']:
+    unit.startsWith('stund')||unit==='hour'?['\u0447\u0430\u0441','\u0447\u0430\u0441\u0430']:['\u043c\u0438\u043d\u0443\u0442\u0430','\u043c\u0438\u043d\u0443\u0442\u0438'];
+  return '\u043f\u0440\u0435\u0434\u0438 '+n+' '+units[n===1?0:1];
+}
 function reviewRow(item,platform,isNew,onRead){
   const [key,label,max]=platform;
   const article=element('article',null,'review-row');
@@ -41,7 +57,7 @@ function reviewRow(item,platform,isNew,onRead){
   else if(rating==null)main.append(element('strong',ratings.join(' · '),'review-text'));
   const meta=element('span',null,'review-meta');
   if(item.author)meta.append(element('span',item.author,'review-author'));
-  const reviewDate=/^\d{4}-\d{2}-\d{2}(T|$)/.test(item.date)?item.date.slice(0,10).split('-').reverse().join('.'):item.date;
+  const reviewDate=/^\d{4}-\d{2}-\d{2}(T|$)/.test(item.date)?item.date.slice(0,10).split('-').reverse().join('.'):localizeReviewDate(item.date);
   meta.append(element('span',reviewDate||'Дата не е посочена','review-date'));
   main.append(meta);
   line.append(main);
@@ -83,7 +99,7 @@ function reviewRow(item,platform,isNew,onRead){
 function reviewTime(value,received){
   const stamp=Date.parse(value);
   if(Number.isFinite(stamp))return stamp;
-  const match=value?.match(/^преди (?:(\d+) )?(ден|дни|седмица|седмици|месец|месеца)$/i);
+  const match=localizeReviewDate(value)?.match(/^преди (?:(\d+) )?(ден|дни|седмица|седмици|месец|месеца)$/i);
   if(!match)return received;
   const days=match[2].startsWith('седмиц')?7:match[2].startsWith('месец')?30:1;
   return received-(Number(match[1])||1)*days*86400000;
